@@ -571,14 +571,64 @@ export async function updateWorkShift(
   shiftId: string,
   startTime: string,
   endTime: string,
-  workingMinutes: number
+  workingMinutes: number,
+  extra: { name?: string; breakMinutes?: number } = {}
 ) {
-  return fetchSkyTrackApi(token, {
+  // The server works out working minutes as span minus break; workingMinutes is kept for older servers
+  return fetchSkyTrackApi<{ success: boolean; message?: string; shift: WorkShift }>(token, {
     action: 'admin_update_work_shift',
     shiftId,
     startTime,
     endTime,
     workingMinutes,
+    ...extra,
+  })
+}
+
+export interface WorkShiftInput {
+  name: string
+  startTime: string // HH:MM
+  endTime: string // HH:MM
+  breakMinutes: number
+}
+
+export async function createWorkShift(token: string, input: WorkShiftInput) {
+  return fetchSkyTrackApi<{ success: boolean; message?: string; shift: WorkShift }>(token, {
+    action: 'admin_create_work_shift',
+    ...input,
+  })
+}
+
+/** Refused (with the employees' names) while anyone still works on this shift */
+export async function deleteWorkShift(token: string, shiftId: string) {
+  return fetchSkyTrackApi<{ success: boolean; message?: string; archived?: boolean }>(token, {
+    action: 'admin_delete_work_shift',
+    shiftId,
+  })
+}
+
+export async function createDepartment(token: string, name: string, description?: string) {
+  return fetchSkyTrackApi<{ success: boolean; message?: string; department: Department }>(token, {
+    action: 'admin_create_department',
+    name,
+    ...(description !== undefined ? { description } : {}),
+  })
+}
+
+export async function updateDepartment(token: string, departmentId: string, name: string, description?: string) {
+  return fetchSkyTrackApi<{ success: boolean; message?: string; department: Department }>(token, {
+    action: 'admin_update_department',
+    departmentId,
+    name,
+    ...(description !== undefined ? { description } : {}),
+  })
+}
+
+/** Refused (with the employees' names) while anyone still works in this department */
+export async function deleteDepartment(token: string, departmentId: string) {
+  return fetchSkyTrackApi<{ success: boolean; message?: string; archived?: boolean }>(token, {
+    action: 'admin_delete_department',
+    departmentId,
   })
 }
 
