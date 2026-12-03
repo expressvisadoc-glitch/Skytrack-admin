@@ -48,7 +48,7 @@ without a work shift.
 | P2 | Deductions are mentioned inside A3 (late marks), A8 (absence) and L1 (unpaid leave) | — |
 | P3 | Month locked, payslip created | "Your payslip for October 2026 is ready." |
 | P4 | Month reopened and locked again (new payslip version) | "Your payslip for October 2026 was revised." |
-| P5 | Salary added or changed | "Your salary details were updated." |
+| P5 | Salary added or changed | "Your monthly salary is now ₹25,000, from 1 Dec 2026." |
 | S1 | Super admin changed the employee's password | "Your password was changed by an administrator…" |
 
 ### Admin (web bell panel only)
@@ -58,8 +58,14 @@ without a work shift.
 | D2 | 30 min after shift start: one summary per shift of employees not checked in |
 | D3 | 1st of the month, from 9 AM: previous month not locked |
 | D4 | From 9 AM: employees missing a salary or work shift (again only when the list changes) |
-| D5 | 3rd check-in/out attempt from outside the office in a day, or any mock-location attempt |
-| D6 | Office geofence switched off (and each morning while it stays off) |
+| PA5 | Salary added or changed: employee, amount, from when, set by whom (not sent to the admin who made the change) |
+| PA3 | Month locked: payslips created, with employee count, total net pay and anyone skipped |
+| PA4 | Reopened month locked again: payslips revised (new version) |
+| PA6 | Locked month reopened for corrections, with the reason |
+
+Admin salary alerts come from `20261203000000_payroll_admin_notifications.sql`; their type starts with `payroll_`, so
+the bell panel shows them with the Payroll badge and opens the Payroll page. This branch has no office geofence, so
+the geofence alerts (outside-office attempts, mock location, geofence off) do not exist.
 
 Times use the office timezone from Payroll Settings (Asia/Kolkata). Every notification is sent at most once
 (unique `dedupe_key` per recipient).

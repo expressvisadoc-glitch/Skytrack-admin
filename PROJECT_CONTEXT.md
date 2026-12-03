@@ -1,5 +1,11 @@
 # SkyTrack — Unified System Architecture & Developer Context
 
+> **Branch `feature/payroll-no-geofence`:** payroll, notifications and the security fix on top of `main`, **without
+> office geofencing** — check-in / check-out need no location. Sections below that describe the office geofence
+> (Office Geofence page, location checks, geofence alerts) apply to the `production` branch only. Rollout:
+> [docs/PRODUCTION_ROLLOUT.md](docs/PRODUCTION_ROLLOUT.md).
+
+
 > **Audience**: AI Agents, Systems Engineers, and Full-Stack Developers  
 > **Last Updated**: October 2026  
 > **Organization**: Skypass Visa Services  
