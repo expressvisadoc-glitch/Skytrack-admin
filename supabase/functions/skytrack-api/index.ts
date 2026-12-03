@@ -459,6 +459,26 @@ async function handleRequest(req: Request): Promise<Response> {
       return await handleAdminUpdateWorkShift(employee, body);
     }
 
+    if (action === "admin_create_work_shift") {
+      return await handleAdminCreateWorkShift(employee, body);
+    }
+
+    if (action === "admin_delete_work_shift") {
+      return await handleAdminDeleteWorkShift(employee, body);
+    }
+
+    if (action === "admin_create_department") {
+      return await handleAdminCreateDepartment(employee, body);
+    }
+
+    if (action === "admin_update_department") {
+      return await handleAdminUpdateDepartment(employee, body);
+    }
+
+    if (action === "admin_delete_department") {
+      return await handleAdminDeleteDepartment(employee, body);
+    }
+
     if (action === "salary_summary") {
       return await handleSalarySummary(employee, body);
     }
@@ -2497,34 +2517,207 @@ async function handleAdminUpdateEmployeeDetails(employee: any, body: any): Promi
   return json({ success: true, message: "Employee details updated.", employee: data });
 }
 
-async function handleAdminUpdateWorkShift(employee: any, body: any): Promise<Response> {
-  if (!isAdminRole(employee)) {
-    return json({ success: false, error: "forbidden", message: "Only administrators can edit work shifts." }, 403);
-  }
+// =============================================================
+// WORK SHIFTS AND DEPARTMENTS (ADMIN)
+// work_shifts and departments are read-only for signed-in users (rls_hardening); every change goes
+// through these actions. The organization list shows active rows only, so "delete" removes the row,
+// or archives it (status 'inactive') when other records still point to it. Creating a name that was
+// archived brings that row back instead of making a duplicate.
+// =============================================================
 
-  const shiftId = String(body?.shiftId ?? body?.id ?? "").trim();
-  const timePattern = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
-  const start = String(body?.startTime ?? body?.start_time ?? "").trim();
-  const end = String(body?.endTime ?? body?.end_time ?? "").trim();
-  const workingMinutes = toFiniteNumber(body?.workingMinutes ?? body?.working_minutes);
+const SHIFT_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const ORG_NAME_MAX = 80;
+const ORG_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,19}$/;
+// Employees who still work here: their shift or department cannot be deleted from under them
+const ORG_ASSIGNED_STATUSES = ["active", "pending", "suspended"];
+
+function orgForbidden(what: string): Response {
+  return json({ success: false, error: "forbidden", message: `Only administrators can manage ${what}.` }, 403);
+}
+
+function cleanOrgName(value: unknown): string {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** "Morning Shift" -> "MORNING-SHIFT" (A-Z, 0-9, '-', at most 20 characters) */
+function orgCodeFromName(name: string): string {
+  const code = name.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20).replace(/-+$/g, "");
+  return code || "ITEM";
+}
+
+/** A code no other row uses: CODE, CODE-2, CODE-3 ... */
+async function uniqueOrgCode(table: "work_shifts" | "departments", column: string, wanted: string, exceptId?: string): Promise<string> {
+  const { data } = await adminClient.from(table).select(`id, ${column}`);
+  const taken = new Set((data ?? []).filter((r: any) => r.id !== exceptId).map((r: any) => String(r[column] ?? "").toUpperCase()));
+  if (!taken.has(wanted)) return wanted;
+  for (let n = 2; n < 1000; n++) {
+    const suffix = `-${n}`;
+    const candidate = wanted.slice(0, 20 - suffix.length) + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${wanted.slice(0, 12)}-${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
+}
+
+function minutesOf(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function asDbTime(time: string): string {
+  return time.length === 5 ? `${time}:00` : time;
+}
+
+/**
+ * Validates a shift's times and break. Working minutes are always the span minus the break (an
+ * overnight shift wraps past midnight), so the break is never paid as work.
+ */
+function validateShiftTimes(startRaw: unknown, endRaw: unknown, breakRaw: unknown, errors: string[]) {
+  const start = String(startRaw ?? "").trim();
+  const end = String(endRaw ?? "").trim();
+  const breakMinutes = breakRaw === undefined || breakRaw === null || breakRaw === "" ? 0 : toFiniteNumber(breakRaw);
+  if (!SHIFT_TIME_PATTERN.test(start)) errors.push("Start time must be HH:MM.");
+  if (!SHIFT_TIME_PATTERN.test(end)) errors.push("End time must be HH:MM.");
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 240) {
+    errors.push("Break must be a whole number of minutes from 0 to 240.");
+  }
+  let workingMinutes = 0;
+  if (SHIFT_TIME_PATTERN.test(start) && SHIFT_TIME_PATTERN.test(end)) {
+    let span = minutesOf(end) - minutesOf(start);
+    if (span <= 0) span += 24 * 60;
+    if (start.slice(0, 5) === end.slice(0, 5)) errors.push("Start and end time cannot be the same.");
+    workingMinutes = span - (Number.isInteger(breakMinutes) ? breakMinutes : 0);
+    if (workingMinutes < 30) errors.push("The shift must have at least 30 working minutes after the break.");
+  }
+  return { start, end, breakMinutes, workingMinutes };
+}
+
+/** Employees still assigned (active, pending or suspended), for a clear "move them first" message */
+async function assignedEmployees(column: "work_shift_id" | "department_id", id: string) {
+  const { data, error } = await adminClient
+    .from("employees")
+    .select("employee_id, name, status")
+    .eq(column, id);
+  if (error) throw error;
+  const all = data ?? [];
+  const working = all.filter((e: any) => ORG_ASSIGNED_STATUSES.includes(String(e.status ?? "").toLowerCase()));
+  return { working, total: all.length };
+}
+
+function namesPreview(rows: any[]): string {
+  const names = rows.slice(0, 5).map((e: any) => `${e.name ?? "Unnamed"} (${e.employee_id ?? "-"})`);
+  return rows.length > 5 ? `${names.join(", ")} and ${rows.length - 5} more` : names.join(", ");
+}
+
+/** Removes the row; archives it instead when past records or former employees still refer to it */
+async function deleteOrArchive(table: "work_shifts" | "departments", id: string, keepForHistory: boolean) {
+  if (!keepForHistory) {
+    const { error } = await adminClient.from(table).delete().eq("id", id);
+    if (!error) return { archived: false, error: null };
+    if (error.code !== "23503") return { archived: false, error };
+  }
+  // departments has no updated_at column; work_shifts does
+  const archive = table === "work_shifts" ? { status: "inactive", updated_at: new Date().toISOString() } : { status: "inactive" };
+  const { error } = await adminClient.from(table).update(archive).eq("id", id);
+  return { archived: true, error };
+}
+
+async function handleAdminCreateWorkShift(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("work shifts");
 
   const errors: string[] = [];
-  if (!UUID_PATTERN.test(shiftId)) errors.push("A valid shift id is required.");
-  if (!timePattern.test(start)) errors.push("Start time must be HH:MM.");
-  if (!timePattern.test(end)) errors.push("End time must be HH:MM.");
-  if (!Number.isInteger(workingMinutes) || workingMinutes < 1 || workingMinutes > 1440) {
-    errors.push("Working minutes must be a whole number from 1 to 1440.");
-  }
+  const name = cleanOrgName(body?.name ?? body?.shiftName ?? body?.shift_name);
+  if (!name) errors.push("Shift name is required.");
+  if (name.length > ORG_NAME_MAX) errors.push(`Shift name must be at most ${ORG_NAME_MAX} characters.`);
+  const requestedCode = String(body?.code ?? body?.shiftCode ?? "").trim().toUpperCase();
+  if (requestedCode && !ORG_CODE_PATTERN.test(requestedCode)) errors.push("Code may use A-Z, 0-9, '-' and '_' (at most 20).");
+  const times = validateShiftTimes(body?.startTime ?? body?.start_time, body?.endTime ?? body?.end_time,
+    body?.breakMinutes ?? body?.break_minutes, errors);
   if (errors.length > 0) {
     return json({ success: false, error: "invalid_work_shift", message: errors.join(" "), errors }, 400);
+  }
+
+  const { data: existing, error: lookupError } = await adminClient
+    .from("work_shifts").select("id, shift_name, status").ilike("shift_name", name);
+  if (lookupError) {
+    console.error("admin_create_work_shift lookup error:", lookupError);
+    return json({ success: false, error: "create_failed", message: "Unable to create the work shift." }, 500);
+  }
+  const same = (existing ?? []).find((r: any) => String(r.shift_name).toLowerCase() === name.toLowerCase());
+  if (same && String(same.status).toLowerCase() === "active") {
+    return json({ success: false, error: "duplicate_value", message: `A shift named "${same.shift_name}" already exists.` }, 409);
+  }
+
+  const values = {
+    shift_name: name,
+    start_time: asDbTime(times.start),
+    end_time: asDbTime(times.end),
+    break_minutes: times.breakMinutes,
+    working_minutes: times.workingMinutes,
+    status: "active",
+    updated_at: new Date().toISOString()
+  };
+
+  // A deleted (archived) shift with this name comes back with the new times
+  const request = same
+    ? adminClient.from("work_shifts").update(values).eq("id", same.id).select("*").single()
+    : adminClient.from("work_shifts").insert({
+        ...values,
+        shift_code: await uniqueOrgCode("work_shifts", "shift_code", requestedCode || orgCodeFromName(name))
+      }).select("*").single();
+  const { data, error } = await request;
+  if (error) {
+    console.error("admin_create_work_shift error:", error);
+    const duplicate = error.code === "23505";
+    return json({
+      success: false,
+      error: duplicate ? "duplicate_value" : "create_failed",
+      message: duplicate ? "Another shift already uses that name or code." : "Unable to create the work shift."
+    }, duplicate ? 409 : 500);
+  }
+  return json({ success: true, message: same ? "Work shift restored with the new times." : "Work shift created.", shift: data });
+}
+
+async function handleAdminUpdateWorkShift(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("work shifts");
+
+  const shiftId = String(body?.shiftId ?? body?.id ?? "").trim();
+  const errors: string[] = [];
+  if (!UUID_PATTERN.test(shiftId)) errors.push("A valid shift id is required.");
+
+  const { data: current } = UUID_PATTERN.test(shiftId)
+    ? await adminClient.from("work_shifts").select("*").eq("id", shiftId).maybeSingle()
+    : { data: null };
+  if (UUID_PATTERN.test(shiftId) && !current) {
+    return json({ success: false, error: "shift_not_found", message: "Work shift not found." }, 404);
+  }
+
+  const nameInput = body?.name ?? body?.shiftName ?? body?.shift_name;
+  const name = nameInput === undefined ? null : cleanOrgName(nameInput);
+  if (name !== null && !name) errors.push("Shift name cannot be empty.");
+  if (name && name.length > ORG_NAME_MAX) errors.push(`Shift name must be at most ${ORG_NAME_MAX} characters.`);
+  // Older admin pages send only the times; the break then stays as it is
+  const breakInput = body?.breakMinutes ?? body?.break_minutes ?? current?.break_minutes ?? 0;
+  const times = validateShiftTimes(body?.startTime ?? body?.start_time, body?.endTime ?? body?.end_time, breakInput, errors);
+  if (errors.length > 0) {
+    return json({ success: false, error: "invalid_work_shift", message: errors.join(" "), errors }, 400);
+  }
+
+  if (name && name.toLowerCase() !== String(current.shift_name).toLowerCase()) {
+    const { data: clash } = await adminClient.from("work_shifts").select("id, shift_name, status").ilike("shift_name", name);
+    if ((clash ?? []).some((r: any) => r.id !== shiftId && String(r.status).toLowerCase() === "active" &&
+        String(r.shift_name).toLowerCase() === name.toLowerCase())) {
+      return json({ success: false, error: "duplicate_value", message: `A shift named "${name}" already exists.` }, 409);
+    }
   }
 
   const { data, error } = await adminClient
     .from("work_shifts")
     .update({
-      start_time: start.length === 5 ? `${start}:00` : start,
-      end_time: end.length === 5 ? `${end}:00` : end,
-      working_minutes: workingMinutes,
+      ...(name ? { shift_name: name } : {}),
+      start_time: asDbTime(times.start),
+      end_time: asDbTime(times.end),
+      break_minutes: times.breakMinutes,
+      working_minutes: times.workingMinutes,
       updated_at: new Date().toISOString()
     })
     .eq("id", shiftId)
@@ -2533,7 +2726,12 @@ async function handleAdminUpdateWorkShift(employee: any, body: any): Promise<Res
 
   if (error) {
     console.error("admin_update_work_shift error:", error);
-    return json({ success: false, error: "update_failed", message: "Unable to update the work shift." }, 500);
+    const duplicate = error.code === "23505";
+    return json({
+      success: false,
+      error: duplicate ? "duplicate_value" : "update_failed",
+      message: duplicate ? "Another shift already uses that name." : "Unable to update the work shift."
+    }, duplicate ? 409 : 500);
   }
   if (!data) {
     return json({ success: false, error: "shift_not_found", message: "Work shift not found." }, 404);
@@ -2544,6 +2742,182 @@ async function handleAdminUpdateWorkShift(employee: any, body: any): Promise<Res
     message: "Work shift updated. Late marks use the new start time from the next check-in.",
     shift: data
   });
+}
+
+async function handleAdminDeleteWorkShift(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("work shifts");
+  const shiftId = String(body?.shiftId ?? body?.id ?? "").trim();
+  if (!UUID_PATTERN.test(shiftId)) {
+    return json({ success: false, error: "invalid_work_shift", message: "A valid shift id is required." }, 400);
+  }
+  const { data: shift } = await adminClient.from("work_shifts").select("id, shift_name, status").eq("id", shiftId).maybeSingle();
+  if (!shift || String(shift.status).toLowerCase() !== "active") {
+    return json({ success: false, error: "shift_not_found", message: "Work shift not found." }, 404);
+  }
+
+  try {
+    const { working, total } = await assignedEmployees("work_shift_id", shiftId);
+    if (working.length > 0) {
+      return json({
+        success: false,
+        error: "shift_in_use",
+        message: `${working.length} ${working.length === 1 ? "employee is" : "employees are"} on "${shift.shift_name}": ${namesPreview(working)}. Move them to another shift first.`,
+        employees: working.map((e: any) => e.employee_id)
+      }, 409);
+    }
+    // Late marks keep their shift for history (ON DELETE SET NULL would lose it): archive when used
+    const { count: lateMarks } = await adminClient
+      .from("attendance_late_marks").select("id", { count: "exact", head: true }).eq("shift_id", shiftId);
+    const { archived, error } = await deleteOrArchive("work_shifts", shiftId, total > 0 || (lateMarks ?? 0) > 0);
+    if (error) throw error;
+    return json({
+      success: true,
+      archived,
+      message: archived
+        ? `"${shift.shift_name}" was removed from the list. It is kept in past attendance records.`
+        : `"${shift.shift_name}" was deleted.`
+    });
+  } catch (err) {
+    console.error("admin_delete_work_shift error:", err);
+    return json({ success: false, error: "delete_failed", message: "Unable to delete the work shift." }, 500);
+  }
+}
+
+async function handleAdminCreateDepartment(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("departments");
+  const errors: string[] = [];
+  const name = cleanOrgName(body?.name ?? body?.departmentName ?? body?.department_name);
+  if (!name) errors.push("Department name is required.");
+  if (name.length > ORG_NAME_MAX) errors.push(`Department name must be at most ${ORG_NAME_MAX} characters.`);
+  const requestedCode = String(body?.code ?? body?.departmentCode ?? "").trim().toUpperCase();
+  if (requestedCode && !ORG_CODE_PATTERN.test(requestedCode)) errors.push("Code may use A-Z, 0-9, '-' and '_' (at most 20).");
+  const description = body?.description === undefined ? null : String(body.description ?? "").trim();
+  if (description && description.length > 300) errors.push("Description must be at most 300 characters.");
+  if (errors.length > 0) {
+    return json({ success: false, error: "invalid_department", message: errors.join(" "), errors }, 400);
+  }
+
+  const { data: existing, error: lookupError } = await adminClient
+    .from("departments").select("id, department_name, status").ilike("department_name", name);
+  if (lookupError) {
+    console.error("admin_create_department lookup error:", lookupError);
+    return json({ success: false, error: "create_failed", message: "Unable to add the department." }, 500);
+  }
+  const same = (existing ?? []).find((r: any) => String(r.department_name).toLowerCase() === name.toLowerCase());
+  if (same && String(same.status).toLowerCase() === "active") {
+    return json({ success: false, error: "duplicate_value", message: `A department named "${same.department_name}" already exists.` }, 409);
+  }
+
+  const values = { department_name: name, description: description || null, status: "active" };
+  const request = same
+    ? adminClient.from("departments").update(values).eq("id", same.id).select("*").single()
+    : adminClient.from("departments").insert({
+        ...values,
+        department_code: await uniqueOrgCode("departments", "department_code", requestedCode || orgCodeFromName(name))
+      }).select("*").single();
+  const { data, error } = await request;
+  if (error) {
+    console.error("admin_create_department error:", error);
+    const duplicate = error.code === "23505";
+    return json({
+      success: false,
+      error: duplicate ? "duplicate_value" : "create_failed",
+      message: duplicate ? "Another department already uses that name or code." : "Unable to add the department."
+    }, duplicate ? 409 : 500);
+  }
+  return json({ success: true, message: same ? "Department restored." : "Department added.", department: data });
+}
+
+async function handleAdminUpdateDepartment(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("departments");
+  const departmentId = String(body?.departmentId ?? body?.id ?? "").trim();
+  const errors: string[] = [];
+  if (!UUID_PATTERN.test(departmentId)) errors.push("A valid department id is required.");
+  const name = cleanOrgName(body?.name ?? body?.departmentName ?? body?.department_name);
+  if (!name) errors.push("Department name is required.");
+  if (name.length > ORG_NAME_MAX) errors.push(`Department name must be at most ${ORG_NAME_MAX} characters.`);
+  const description = body?.description === undefined ? undefined : String(body.description ?? "").trim();
+  if (description && description.length > 300) errors.push("Description must be at most 300 characters.");
+  if (errors.length > 0) {
+    return json({ success: false, error: "invalid_department", message: errors.join(" "), errors }, 400);
+  }
+
+  const { data: current } = await adminClient.from("departments").select("*").eq("id", departmentId).maybeSingle();
+  if (!current || String(current.status).toLowerCase() !== "active") {
+    return json({ success: false, error: "department_not_found", message: "Department not found." }, 404);
+  }
+  if (name.toLowerCase() !== String(current.department_name).toLowerCase()) {
+    const { data: clash } = await adminClient.from("departments").select("id, department_name, status").ilike("department_name", name);
+    if ((clash ?? []).some((r: any) => r.id !== departmentId && String(r.status).toLowerCase() === "active" &&
+        String(r.department_name).toLowerCase() === name.toLowerCase())) {
+      return json({ success: false, error: "duplicate_value", message: `A department named "${name}" already exists.` }, 409);
+    }
+  }
+
+  const { data, error } = await adminClient
+    .from("departments")
+    .update({
+      department_name: name,
+      ...(description !== undefined ? { description: description || null } : {})
+    })
+    .eq("id", departmentId)
+    .select("*")
+    .single();
+  if (error) {
+    console.error("admin_update_department error:", error);
+    const duplicate = error.code === "23505";
+    return json({
+      success: false,
+      error: duplicate ? "duplicate_value" : "update_failed",
+      message: duplicate ? "Another department already uses that name." : "Unable to update the department."
+    }, duplicate ? 409 : 500);
+  }
+
+  // Employees also keep the department name as text (older screens and exports read it)
+  if (data.department_name !== current.department_name) {
+    const { error: syncError } = await adminClient
+      .from("employees")
+      .update({ department: data.department_name, updated_at: new Date().toISOString() })
+      .eq("department_id", departmentId);
+    if (syncError) console.error("admin_update_department employee name sync error:", syncError);
+  }
+  return json({ success: true, message: "Department updated.", department: data });
+}
+
+async function handleAdminDeleteDepartment(employee: any, body: any): Promise<Response> {
+  if (!isAdminRole(employee)) return orgForbidden("departments");
+  const departmentId = String(body?.departmentId ?? body?.id ?? "").trim();
+  if (!UUID_PATTERN.test(departmentId)) {
+    return json({ success: false, error: "invalid_department", message: "A valid department id is required." }, 400);
+  }
+  const { data: dept } = await adminClient.from("departments").select("id, department_name, status").eq("id", departmentId).maybeSingle();
+  if (!dept || String(dept.status).toLowerCase() !== "active") {
+    return json({ success: false, error: "department_not_found", message: "Department not found." }, 404);
+  }
+
+  try {
+    const { working, total } = await assignedEmployees("department_id", departmentId);
+    if (working.length > 0) {
+      return json({
+        success: false,
+        error: "department_in_use",
+        message: `${working.length} ${working.length === 1 ? "employee is" : "employees are"} in "${dept.department_name}": ${namesPreview(working)}. Move them to another department first.`,
+        employees: working.map((e: any) => e.employee_id)
+      }, 409);
+    }
+    const { archived, error } = await deleteOrArchive("departments", departmentId, total > 0);
+    if (error) throw error;
+    return json({
+      success: true,
+      archived,
+      message: archived
+        ? `"${dept.department_name}" was removed from the list. Former employees keep it in their records.`
+        : `"${dept.department_name}" was deleted.`
+    });
+  } catch (err) {
+    console.error("admin_delete_department error:", err);
+    return json({ success: false, error: "delete_failed", message: "Unable to delete the department." }, 500);
+  }
 }
 
 // =============================================================
