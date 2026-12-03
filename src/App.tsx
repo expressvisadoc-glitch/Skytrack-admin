@@ -11,7 +11,6 @@ import { Organization } from './components/Organization'
 import { Login } from './components/Login'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AdminManagement } from './components/AdminManagement'
-import { OfficeGeofence } from './components/OfficeGeofence'
 import { PayrollSettings } from './components/PayrollSettings'
 import { Payroll } from './components/Payroll'
 
@@ -36,7 +35,6 @@ const VALID_ADMIN_TABS = [
   'public-holidays',
   'settings',
   'organization',
-  'office-geofence',
   'payroll',
   'payroll-settings',
   'admin-management',
@@ -141,8 +139,6 @@ function App() {
               <Settings />
             ) : activeTab === 'organization' ? (
               <Organization />
-            ) : activeTab === 'office-geofence' ? (
-              <OfficeGeofence />
             ) : activeTab === 'payroll' ? (
               <Payroll />
             ) : activeTab === 'payroll-settings' ? (

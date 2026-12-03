@@ -4,7 +4,7 @@
 --     (recipient_id, dedupe_key) is unique, so every reminder is sent at most once.
 --   * device_tokens: Firebase Cloud Messaging tokens of employees' phones.
 --   * Triggers create event notifications (leave decisions, payslips, salary, holidays, leave balance,
---     geofence alerts, leave submitted for admins).
+--     leave submitted for admins). No geofence alerts: this branch has no office geofence.
 --   * notifications_tick(): time-based notifications (shift reminders, not checked in, break over limit,
 --     checkout reminder, missing checkout, absence, salary estimate, leave/holiday reminders, admin digests).
 --   * notifications_run(): called every minute by pg_cron; runs the tick and asks the Edge Function to send
@@ -389,61 +389,6 @@ BEGIN
 END;
 $$;
 
--- Repeated outside-office check-in attempts or mock locations (admins)
-CREATE OR REPLACE FUNCTION public.notifications_on_location_event()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_name TEXT;
-  v_code TEXT;
-  v_count INTEGER;
-BEGIN
-  IF NEW.outcome <> 'rejected' OR NEW.reason_code NOT IN ('outside_geofence', 'mock_location_detected') THEN
-    RETURN NULL;
-  END IF;
-  SELECT name, employee_id INTO v_name, v_code FROM public.employees WHERE id = NEW.employee_id;
-
-  IF NEW.reason_code = 'mock_location_detected' THEN
-    PERFORM public.notify_admins('geofence_mock', 'Mock location detected',
-      format('%s (%s) tried to check in with a simulated location.', v_name, v_code),
-      jsonb_build_object('tab', 'attendance', 'employee_id', v_code),
-      format('D5M:%s:%s', NEW.employee_id, NEW.received_at::date));
-    RETURN NULL;
-  END IF;
-
-  SELECT count(*) INTO v_count FROM public.attendance_location_events
-  WHERE employee_id = NEW.employee_id AND reason_code = 'outside_geofence'
-    AND received_at >= date_trunc('day', NEW.received_at) AND received_at < date_trunc('day', NEW.received_at) + INTERVAL '1 day';
-  IF v_count >= 3 THEN
-    PERFORM public.notify_admins('geofence_attempts', 'Repeated check-ins outside the office',
-      format('%s (%s) tried to check in or out from outside the office %s times today.', v_name, v_code, v_count),
-      jsonb_build_object('tab', 'attendance', 'employee_id', v_code),
-      format('D5:%s:%s', NEW.employee_id, NEW.received_at::date));
-  END IF;
-  RETURN NULL;
-END;
-$$;
-
--- Geofence switched off (admins)
-CREATE OR REPLACE FUNCTION public.notifications_on_geofence()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-BEGIN
-  IF OLD.is_active AND NOT NEW.is_active THEN
-    PERFORM public.notify_admins('geofence_off', 'Office geofence is off',
-      'Office geofence is turned off. No one can check in or check out until it is turned back on.',
-      jsonb_build_object('tab', 'office-geofence'), 'D6:' || current_date);
-  END IF;
-  RETURN NULL;
-END;
-$$;
-
 DROP TRIGGER IF EXISTS notifications_leave ON public.leaves;
 CREATE TRIGGER notifications_leave AFTER INSERT OR UPDATE OF status ON public.leaves
 FOR EACH ROW EXECUTE FUNCTION public.notifications_on_leave();
@@ -463,14 +408,6 @@ FOR EACH ROW EXECUTE FUNCTION public.notifications_on_salary();
 DROP TRIGGER IF EXISTS notifications_payslip ON public.payslips;
 CREATE TRIGGER notifications_payslip AFTER INSERT ON public.payslips
 FOR EACH ROW EXECUTE FUNCTION public.notifications_on_payslip();
-
-DROP TRIGGER IF EXISTS notifications_location_event ON public.attendance_location_events;
-CREATE TRIGGER notifications_location_event AFTER INSERT ON public.attendance_location_events
-FOR EACH ROW EXECUTE FUNCTION public.notifications_on_location_event();
-
-DROP TRIGGER IF EXISTS notifications_geofence ON public.office_geofence_settings;
-CREATE TRIGGER notifications_geofence AFTER UPDATE OF is_active ON public.office_geofence_settings
-FOR EACH ROW EXECUTE FUNCTION public.notifications_on_geofence();
 
 -- Late check-in (A3, with the deduction when a pair completes) and "one more late mark" (A4).
 -- Called by the Edge Function after an employee's own check-in, so admin edits do not trigger it.
@@ -735,13 +672,6 @@ BEGIN
                CASE WHEN v_missing = 1 THEN 'employee is' ELSE 'employees are' END, v_names),
         jsonb_build_object('tab', 'payroll'), 'D4:' || v_fingerprint);
     END IF;
-
-    -- D6: geofence still off
-    IF EXISTS (SELECT 1 FROM public.office_geofence_settings g WHERE g.id = 1 AND NOT g.is_active) THEN
-      v_count := v_count + public.notify_admins('geofence_off', 'Office geofence is off',
-        'Office geofence is turned off. No one can check in or check out until it is turned back on.',
-        jsonb_build_object('tab', 'office-geofence'), 'D6:' || v_today);
-    END IF;
   END IF;
 
   RETURN v_count;
@@ -853,9 +783,7 @@ BEGIN
     'public.notifications_on_leave_balance()',
     'public.notifications_on_holiday()',
     'public.notifications_on_salary()',
-    'public.notifications_on_payslip()',
-    'public.notifications_on_location_event()',
-    'public.notifications_on_geofence()'
+    'public.notifications_on_payslip()'
   ] LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn);

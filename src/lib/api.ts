@@ -4,7 +4,6 @@
  */
 
 import { supabase } from './supabase'
-import type { AttendanceLocationPayload } from './geolocation'
 
 const SUPABASE_BASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://cwtrrtbodqctntkpnjlv.supabase.co'
@@ -2930,128 +2929,51 @@ export async function getEmployeeTodayAttendance(token: string): Promise<{
   })
 }
 
-export async function startWork(token: string, location?: AttendanceLocationPayload | null): Promise<{
+export async function startWork(token: string): Promise<{
   success: boolean
   message?: string
   attendance?: any
 }> {
   return fetchSkyTrackApi(token, {
     action: 'start_work',
-    ...(location ? { location } : {}),
   })
 }
 
-export async function endWork(token: string, location?: AttendanceLocationPayload | null): Promise<{
+export async function endWork(token: string): Promise<{
   success: boolean
   message?: string
   attendance?: any
 }> {
   return fetchSkyTrackApi(token, {
     action: 'end_work',
-    ...(location ? { location } : {}),
   })
 }
 
-export async function startBreak(token: string, location?: AttendanceLocationPayload | null): Promise<{
+export async function startBreak(token: string): Promise<{
   success: boolean
   message?: string
   attendance?: any
 }> {
   return fetchSkyTrackApi(token, {
     action: 'start_break',
-    ...(location ? { location } : {}),
   })
 }
 
-export async function resumeWork(token: string, location?: AttendanceLocationPayload | null): Promise<{
+export async function resumeWork(token: string): Promise<{
   success: boolean
   message?: string
   attendance?: any
 }> {
   return fetchSkyTrackApi(token, {
     action: 'resume_work',
-    ...(location ? { location } : {}),
   })
 }
 
-// =========================================================
-// OFFICE GEOFENCE (ADMIN)
-// =========================================================
-
-export interface GeofenceAdminRef {
+/** An admin named in payroll history (who changed a setting or salary) */
+export interface AdminRef {
   id: string
   employeeId: string | null
   name: string | null
-}
-
-export interface GeofenceSettings {
-  configured: boolean
-  isActive: boolean
-  officeName: string | null
-  latitude: number | null
-  longitude: number | null
-  radiusMeters: number
-  maxAccuracyMeters: number
-  maxLocationAgeSeconds: number
-  updatedAt: string | null
-  updatedBy: GeofenceAdminRef | null
-}
-
-export interface GeofenceHistoryEntry {
-  id: string
-  officeName: string | null
-  latitude: number
-  longitude: number
-  radiusMeters: number
-  isActive: boolean
-  maxAccuracyMeters: number
-  maxLocationAgeSeconds: number
-  changedAt: string
-  changedBy: GeofenceAdminRef | null
-}
-
-export interface GeofenceSettingsInput {
-  officeName: string | null
-  latitude: number
-  longitude: number
-  radiusMeters: number
-  isActive: boolean
-  maxAccuracyMeters: number
-  maxLocationAgeSeconds: number
-}
-
-export async function getGeofenceSettings(token: string): Promise<{
-  success: boolean
-  settings: GeofenceSettings
-  history: GeofenceHistoryEntry[]
-}> {
-  return fetchSkyTrackApi(token, {
-    action: 'admin_geofence_settings',
-  })
-}
-
-/** Reads the coordinates behind a Google Maps / Apple Maps share link (short links need the server) */
-export async function resolveMapLink(token: string, url: string): Promise<{
-  success: boolean
-  latitude: number
-  longitude: number
-  placeName?: string | null
-}> {
-  return fetchSkyTrackApi(token, {
-    action: 'admin_resolve_map_link',
-    url,
-  })
-}
-
-export async function saveGeofenceSettings(token: string, settings: GeofenceSettingsInput): Promise<{
-  success: boolean
-  message?: string
-  settings: GeofenceSettings
-}> {
-  return fetchSkyTrackApi(token, {
-    action: 'admin_save_geofence_settings',
-    ...settings,
-  })
 }
 
 /** How a late check-in affects pay. Option 1 = groups of late marks, option 2 = every late minute. */
@@ -3075,13 +2997,13 @@ export interface PayrollPolicy {
   /** Only used for the "break exceeded" reminder; null on history entries saved before it existed */
   maxBreakMinutes: number | null
   updatedAt: string | null
-  updatedBy: GeofenceAdminRef | null
+  updatedBy: AdminRef | null
 }
 
 export interface PayrollPolicyHistoryEntry extends Omit<PayrollPolicy, 'updatedBy'> {
   id: string
   changedAt: string
-  changedBy: GeofenceAdminRef | null
+  changedBy: AdminRef | null
 }
 
 export interface PayrollPolicyInput {
@@ -3207,7 +3129,7 @@ export interface SalaryHistoryEntry {
   effectiveFrom: string
   note: string | null
   createdAt: string
-  createdBy: GeofenceAdminRef | null
+  createdBy: AdminRef | null
 }
 
 export interface PayrollMonthRow {
@@ -3231,7 +3153,7 @@ export interface PayrollRunEvent {
   payslipCount: number | null
   skipped: { employee_id: string; name: string; status: string }[]
   at: string
-  by: GeofenceAdminRef | null
+  by: AdminRef | null
 }
 
 export interface PayrollRunInfo {

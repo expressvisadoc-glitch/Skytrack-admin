@@ -9,7 +9,6 @@ import {
   type EmployeeTodayAttendance,
   isSessionExpiredError
 } from '../../lib/api'
-import { getBrowserLocation } from '../../lib/geolocation'
 import { EmployeeSalaryCard } from './EmployeeSalaryCard'
 import { 
   LogOut, 
@@ -138,9 +137,7 @@ export function EmployeeHome() {
     setSuccessMessage(null)
 
     try {
-      // Check-in is verified against the office geofence on the server
-      const location = await getBrowserLocation()
-      const res = await startWork(token, location)
+      const res = await startWork(token)
       if (res.success) {
         setSuccessMessage('Punch in recorded successfully! Welcome to work.')
         await loadAttendance(true)
@@ -176,9 +173,7 @@ export function EmployeeHome() {
     setSuccessMessage(null)
 
     try {
-      // Check-out is verified against the office geofence on the server
-      const location = await getBrowserLocation()
-      const res = await endWork(token, location)
+      const res = await endWork(token)
       if (res.success) {
         setSuccessMessage('Punch out recorded successfully! Have a great evening.')
         await loadAttendance(true)
@@ -203,9 +198,7 @@ export function EmployeeHome() {
     setSuccessMessage(null)
 
     try {
-      // Break location is recorded when available but never blocks the break
-      const location = await getBrowserLocation(10000).catch(() => null)
-      const res = await startBreak(token, location)
+      const res = await startBreak(token)
       if (res.success) {
         setSuccessMessage('Break started. Enjoy your break!')
         await loadAttendance(true)
@@ -230,9 +223,7 @@ export function EmployeeHome() {
     setSuccessMessage(null)
 
     try {
-      // Break location is recorded when available but never blocks resuming
-      const location = await getBrowserLocation(10000).catch(() => null)
-      const res = await resumeWork(token, location)
+      const res = await resumeWork(token)
       if (res.success) {
         setSuccessMessage('Work resumed successfully. Welcome back!')
         await loadAttendance(true)

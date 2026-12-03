@@ -30,7 +30,7 @@ export interface PasswordResetRequest {
 
 export interface AttendanceAlertItem {
   id: string
-  type: 'geofence' | 'attendance' | 'payroll'
+  type: 'attendance' | 'payroll'
   title: string
   description: string
   timeAgo: string
@@ -49,23 +49,22 @@ const ALERT_EXCLUDED_TYPES = ['leave_submitted']
 const ALERT_POLL_MS = 60000
 
 const ALERT_LABELS: Record<AttendanceAlertItem['type'], { badge: string; icon: string; action: string }> = {
-  geofence: { badge: 'Geofence', icon: 'wrong_location', action: 'Review Attendance Log' },
   attendance: { badge: 'Attendance', icon: 'timer_off', action: 'Review Attendance Log' },
   payroll: { badge: 'Payroll', icon: 'payments', action: 'Open Payroll' },
 }
 
 function toAlertItem(n: AppNotification): AttendanceAlertItem {
   const tab = typeof n.data?.tab === 'string' ? n.data.tab : 'attendance'
-  const type: AttendanceAlertItem['type'] =
-    n.type.startsWith('geofence') ? 'geofence' : n.type.startsWith('payroll') ? 'payroll' : 'attendance'
+  // Salary changes, payslips and payroll setup are 'payroll_*'; everything else is attendance
+  const type: AttendanceAlertItem['type'] = n.type.startsWith('payroll') ? 'payroll' : 'attendance'
   return {
     id: n.id,
     type,
     title: n.title,
     description: n.body,
     timeAgo: getRelativeTime(n.createdAt),
-    severity: n.type === 'geofence_mock' || n.type === 'geofence_off' ? 'high' : 'medium',
-    tab: type === 'geofence' && n.type === 'geofence_off' ? 'office-geofence' : tab,
+    severity: n.type === 'payroll_setup_missing' ? 'high' : 'medium',
+    tab: type === 'payroll' ? 'payroll' : tab,
   }
 }
 
@@ -162,7 +161,7 @@ export function NotificationPanel({
     }
   }, [token])
 
-  // Unread admin notifications (geofence, attendance and payroll alerts) from the server
+  // Unread admin notifications (attendance and payroll alerts) from the server
   const loadAlerts = useCallback(async () => {
     if (!token) return
     try {
@@ -753,7 +752,7 @@ export function NotificationPanel({
                 </div>
               ))}
 
-            {/* SECTION 4: ATTENDANCE & GEOFENCE EXCEPTIONS */}
+            {/* SECTION 4: ATTENDANCE & PAYROLL ALERTS */}
             {(activeFilter === 'all' || activeFilter === 'alerts') &&
               pendingAlerts.map((alert) => (
                 <div
@@ -764,7 +763,7 @@ export function NotificationPanel({
                     }`}></div>
                   <div className="flex items-start gap-3 pl-1.5">
                     {/* Icon */}
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-xs border ${alert.type === 'geofence'
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-xs border ${alert.severity === 'high'
                         ? 'bg-red-50 border-red-200 text-red-600'
                         : 'bg-indigo-50 border-indigo-200 text-indigo-600'
                       }`}>
@@ -778,7 +777,7 @@ export function NotificationPanel({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900 text-sm">{alert.title}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${alert.type === 'geofence'
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${alert.severity === 'high'
                               ? 'bg-red-50 text-red-700 border-red-200'
                               : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                             }`}>
@@ -800,7 +799,7 @@ export function NotificationPanel({
                           type="button"
                         >
                           <span className="material-symbols-outlined text-[14px] text-indigo-600">policy</span>
-                          {alert.tab === 'office-geofence' ? 'Open Office Geofence' : ALERT_LABELS[alert.type].action}
+                          {ALERT_LABELS[alert.type].action}
                         </button>
                         <button
                           onClick={() => handleAcknowledgeAlert(alert.id)}
