@@ -245,6 +245,11 @@ async function handleRequest(req: Request): Promise<Response> {
       return await handleLogin(body);
     }
 
+    // Signed out: "Forgot password" asks the administrators for a new password
+    if (action === "password_reset_request") {
+      return await handlePasswordResetRequest(body);
+    }
+
     if (action === "public_holidays") {
       return await handlePublicHolidays();
     }
@@ -1485,6 +1490,41 @@ async function handleResumeWork(
         attendance.status
     }
   });
+}
+
+// =============================================================
+// FORGOT PASSWORD (signed out)
+// The employee enters their ID; every active admin gets a bell alert and sets a temporary password from the
+// employee's profile. The reply is the same whether or not the ID exists, and one alert per employee per hour
+// (dedupe key) stops repeated taps from flooding the panel.
+// =============================================================
+
+async function handlePasswordResetRequest(body: any): Promise<Response> {
+  const code = String(body?.employeeId ?? body?.employee_id ?? "").trim().toUpperCase();
+  if (!code || code.length > 40 || !/^[A-Z0-9_-]+$/.test(code)) {
+    return json({ success: false, error: "invalid_request", message: "Enter your employee ID." }, 400);
+  }
+  const generic = json({
+    success: true,
+    message: "If this employee ID exists, your administrator has been told. They will give you a temporary password."
+  });
+  try {
+    const { data: emp } = await adminClient
+      .from("employees").select("id, employee_id, name, status").eq("employee_id", code).maybeSingle();
+    if (!emp || String(emp.status ?? "").toLowerCase() !== "active") return generic;
+    const hour = new Date().toISOString().slice(0, 13);
+    const { error } = await adminClient.rpc("notify_admins", {
+      p_type: "password_reset_request",
+      p_title: "Password reset requested",
+      p_body: `${emp.name ?? "An employee"} (${emp.employee_id}) asked for a new password. Set a temporary password from their profile.`,
+      p_data: { tab: "employees", employee_id: emp.employee_id },
+      p_dedupe: `PR:${emp.id}:${hour}`
+    });
+    if (error) console.error("password_reset_request notify error:", error);
+  } catch (err) {
+    console.error("password_reset_request failed:", err);
+  }
+  return generic;
 }
 
 function isAdminRole(employee: any): boolean {

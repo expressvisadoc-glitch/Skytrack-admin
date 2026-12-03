@@ -30,7 +30,7 @@ export interface PasswordResetRequest {
 
 export interface AttendanceAlertItem {
   id: string
-  type: 'attendance' | 'payroll'
+  type: 'attendance' | 'payroll' | 'account'
   title: string
   description: string
   timeAgo: string
@@ -51,12 +51,14 @@ const ALERT_POLL_MS = 60000
 const ALERT_LABELS: Record<AttendanceAlertItem['type'], { badge: string; icon: string; action: string }> = {
   attendance: { badge: 'Attendance', icon: 'timer_off', action: 'Review Attendance Log' },
   payroll: { badge: 'Payroll', icon: 'payments', action: 'Open Payroll' },
+  account: { badge: 'Account', icon: 'lock_reset', action: 'Open Employees' },
 }
 
 function toAlertItem(n: AppNotification): AttendanceAlertItem {
   const tab = typeof n.data?.tab === 'string' ? n.data.tab : 'attendance'
-  // Salary changes, payslips and payroll setup are 'payroll_*'; everything else is attendance
-  const type: AttendanceAlertItem['type'] = n.type.startsWith('payroll') ? 'payroll' : 'attendance'
+  // Salary changes, payslips and payroll setup are 'payroll_*'; forgot-password requests are account alerts
+  const type: AttendanceAlertItem['type'] =
+    n.type.startsWith('payroll') ? 'payroll' : n.type === 'password_reset_request' ? 'account' : 'attendance'
   return {
     id: n.id,
     type,
@@ -64,7 +66,7 @@ function toAlertItem(n: AppNotification): AttendanceAlertItem {
     description: n.body,
     timeAgo: getRelativeTime(n.createdAt),
     severity: n.type === 'payroll_setup_missing' ? 'high' : 'medium',
-    tab: type === 'payroll' ? 'payroll' : tab,
+    tab: type === 'payroll' ? 'payroll' : type === 'account' ? 'employees' : tab,
   }
 }
 
