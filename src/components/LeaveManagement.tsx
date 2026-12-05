@@ -326,9 +326,13 @@ export function LeaveManagement() {
         )}
 
         {/* Primary Workspace: Split Layout Table + Drawer Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* Table Container Card (8 cols) */}
-          <div className="lg:col-span-8 flex flex-col gap-5">
+        <div
+          className={`grid grid-cols-1 gap-6 items-start ${
+            selectedItem ? 'xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_380px]' : ''
+          }`}
+        >
+          {/* Table Container Card (takes the remaining width) */}
+          <div className="min-w-0 flex flex-col gap-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
@@ -339,35 +343,29 @@ export function LeaveManagement() {
               <span className="text-xs font-semibold text-slate-400">Live Backend Stream</span>
             </div>
 
-            <div className="overflow-x-auto min-h-[300px] -mx-2 px-2">
+            <div className="@container overflow-x-auto min-h-[300px] -mx-2 px-2">
               {isLoading ? (
-                <SkeletonTable columns={8} />
+                <SkeletonTable columns={6} />
               ) : (
                 <table className="item-list item-list-zoom w-full text-left">
                   <thead>
                     <tr className="text-slate-400 text-[11px] font-bold uppercase tracking-wider">
-                      <th className="py-3.5 px-4" scope="col">
+                      <th className="py-3.5 px-3" scope="col">
                         Employee
                       </th>
-                      <th className="py-3.5 px-3" scope="col">
-                        From
+                      <th className="py-3.5 px-2.5" scope="col">
+                        Dates
                       </th>
-                      <th className="py-3.5 px-3" scope="col">
-                        To
-                      </th>
-                      <th className="py-3.5 px-3" scope="col">
+                      <th className="py-3.5 px-2.5" scope="col">
                         Type
                       </th>
-                      <th className="py-3.5 px-3" scope="col">
-                        Reason
+                      <th className="py-3.5 px-2.5 hidden @min-[700px]:table-cell" scope="col">
+                        Request
                       </th>
-                      <th className="py-3.5 px-3" scope="col">
-                        Submitted
-                      </th>
-                      <th className="py-3.5 px-3" scope="col">
+                      <th className="py-3.5 px-2.5" scope="col">
                         Status
                       </th>
-                      <th className="py-3.5 px-4 text-right" scope="col">
+                      <th className="py-3.5 px-3 text-right" scope="col">
                         Actions
                       </th>
                     </tr>
@@ -375,7 +373,7 @@ export function LeaveManagement() {
                   <tbody className="text-sm text-slate-700">
                     {filteredSubmissions.length === 0 ? (
                       <tr>
-                        <td colSpan={8}>
+                        <td colSpan={6}>
                           <EmptyState icon="event_available" title="No leave requests" description="Nothing matches this filter. Requests from employees will appear here." />
                         </td>
                       </tr>
@@ -392,10 +390,10 @@ export function LeaveManagement() {
                               isSelected ? 'row-highlight' : ''
                             }`}
                           >
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-3">
+                            <td className="py-3 px-3">
+                              <div className="flex items-center gap-2.5 min-w-0 w-[150px] @4xl:w-[190px] @5xl:w-[230px]">
                                 <img
-                                  className="w-9 h-9 rounded-xl object-cover ring-2 ring-slate-100 shadow-xs"
+                                  className="w-9 h-9 rounded-xl object-cover ring-2 ring-slate-100 shadow-xs flex-shrink-0"
                                   src={row.avatar}
                                   alt={row.employeeName}
                                 />
@@ -415,13 +413,15 @@ export function LeaveManagement() {
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
-                              <span className="text-xs font-semibold text-slate-800">{row.fromDate}</span>
+                            <td className="py-3 px-2.5 whitespace-nowrap">
+                              <div className="flex flex-col">
+                                <span className="text-xs font-semibold text-slate-800">{row.fromDate}</span>
+                                {row.toDate !== row.fromDate && (
+                                  <span className="text-[11px] text-slate-400">to {row.toDate}</span>
+                                )}
+                              </div>
                             </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
-                              <span className="text-xs font-semibold text-slate-800">{row.toDate}</span>
-                            </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               <span
                                 className={`px-2 py-0.5 rounded-lg font-bold text-[11px] ${
                                   row.type === 'Sick'
@@ -434,18 +434,17 @@ export function LeaveManagement() {
                                 {row.type}
                               </span>
                             </td>
-                            <td className="py-3 px-3 max-w-[150px] truncate">
-                              <span className="text-xs text-slate-500 truncate block" title={row.reason}>
-                                {row.reason}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
-                              <div className="flex flex-col">
-                                <span className="text-xs text-slate-700 font-medium">{row.submittedDate}</span>
-                                <span className="text-[11px] text-slate-400">{row.submittedTime}</span>
+                            <td className="py-3 px-2.5 hidden @min-[700px]:table-cell">
+                              <div className="flex flex-col min-w-0 w-[150px] @4xl:w-[200px] @5xl:w-[280px]">
+                                <span className="text-xs text-slate-700 font-medium truncate" title={row.reason}>
+                                  {row.reason}
+                                </span>
+                                <span className="text-[11px] text-slate-400 truncate" title={`Submitted ${row.submittedDate}, ${row.submittedTime}`}>
+                                  Sent {row.submittedDate.replace(` ${new Date().getFullYear()}`, '')}, {row.submittedTime}
+                                </span>
                               </div>
                             </td>
-                            <td className="py-3 px-3 whitespace-nowrap">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               {row.status === 'Pending' && (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 font-bold text-xs">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse mr-1.5"></span>
@@ -468,7 +467,7 @@ export function LeaveManagement() {
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 whitespace-nowrap text-right">
+                            <td className="py-3 px-3 whitespace-nowrap text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 {row.status === 'Pending' && (
                                   <>
@@ -514,7 +513,7 @@ export function LeaveManagement() {
                                     <span className="material-symbols-outlined text-[15px]">
                                       {isThisUpdating ? 'hourglass_top' : 'block'}
                                     </span>
-                                    <span className="hidden sm:inline">Cancel</span>
+                                    <span className="hidden @5xl:inline">Cancel</span>
                                   </button>
                                 )}
                                 <button
@@ -570,9 +569,9 @@ export function LeaveManagement() {
             </div>
           </div>
 
-          {/* Selected Request Details Sticky Preview Panel (4 cols) */}
+          {/* Selected Request Details Sticky Preview Panel (fixed width beside the table) */}
           {selectedItem && (
-            <div className="lg:col-span-4 rounded-3xl glass-panel border border-slate-200/70 shadow-[0_4px_20px_rgba(0,0,0,0.02)] p-6 flex flex-col gap-5 sticky top-28">
+            <div className="min-w-0 rounded-3xl glass-panel border border-slate-200/70 shadow-[0_4px_20px_rgba(0,0,0,0.02)] p-5 2xl:p-6 flex flex-col gap-5 xl:sticky xl:top-28">
               {/* Drawer Header */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex flex-col gap-0.5">
