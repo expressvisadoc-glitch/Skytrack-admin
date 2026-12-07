@@ -412,6 +412,10 @@ async function handleRequest(req: Request): Promise<Response> {
       return await handleEndWork(employee, body);
     }
 
+    if (action === "undo_checkout") {
+      return await handleUndoCheckout(employee);
+    }
+
     if (action === "start_break") {
       return await handleStartBreak(employee, body);
     }
@@ -1097,6 +1101,84 @@ async function handleAttendanceToday(
         )
     }
   });
+}
+
+// =============================================================
+// UNDO CHECK-OUT (employee)
+// An employee who checked out by mistake can undo it from the app, but only shortly afterwards:
+// later than that, undoing would count the time spent away as work. Older check-outs stay with
+// the admins ("Undo check-out" on the Attendance page).
+// =============================================================
+
+const UNDO_CHECKOUT_WINDOW_MINUTES = 15;
+
+async function handleUndoCheckout(employee: any): Promise<Response> {
+  try {
+    // The latest check-out, found by time so the rule is the same around midnight
+    const { data: rows, error: findError } = await adminClient
+      .from("attendance").select("*")
+      .eq("employee_id", employee.id)
+      .not("check_out", "is", null)
+      .order("check_out", { ascending: false })
+      .limit(1);
+    if (findError) {
+      return json({ success: false, error: "database_error", message: findError.message }, 500);
+    }
+    const attendance = rows?.[0] ?? null;
+    if (!attendance) {
+      return json({ success: false, error: "nothing_to_undo", message: "There is no check-out to undo." }, 400);
+    }
+
+    const checkedOutAt = new Date(attendance.check_out).getTime();
+    const minutesAgo = (Date.now() - checkedOutAt) / 60000;
+    if (!Number.isFinite(minutesAgo) || minutesAgo > UNDO_CHECKOUT_WINDOW_MINUTES) {
+      return json({
+        success: false,
+        error: "undo_window_passed",
+        message: `A check-out can only be undone within ${UNDO_CHECKOUT_WINDOW_MINUTES} minutes. Ask your administrator to correct it.`
+      }, 400);
+    }
+
+    const lockedDay = await lockedPayrollMonth(attendance.attendance_date);
+    if (lockedDay) return payrollLockedResponse(lockedDay);
+
+    // Only undo if nothing changed in between (a second tap or an admin edit)
+    const { data: updated, error: updateError } = await adminClient
+      .from("attendance")
+      .update({ check_out: null, worked_minutes: null, updated_at: new Date().toISOString() })
+      .eq("id", attendance.id)
+      .eq("check_out", attendance.check_out)
+      .select()
+      .maybeSingle();
+    if (updateError) {
+      return json({ success: false, error: "update_failed", message: updateError.message }, 500);
+    }
+    if (!updated) {
+      return json({ success: false, error: "nothing_to_undo", message: "This check-out has already been undone." }, 409);
+    }
+
+    const totalBreakSec = updated.total_break_seconds ?? (updated.break_minutes ? updated.break_minutes * 60 : 0);
+    return json({
+      success: true,
+      message: "Check-out undone. You are working again.",
+      attendance: {
+        date: updated.attendance_date,
+        employeeId: employee.employee_id,
+        name: employee.name,
+        login: formatTime(updated.check_in),
+        logout: null,
+        hours: calculateHours(updated.check_in, null, totalBreakSec, updated.break_started_at ?? null),
+        status: updated.status
+      }
+    });
+  } catch (error) {
+    console.error("handleUndoCheckout error:", error);
+    return json({
+      success: false,
+      error: "server_error",
+      message: error instanceof Error ? error.message : "Failed to undo check-out."
+    }, 500);
+  }
 }
 
 // =============================================================
