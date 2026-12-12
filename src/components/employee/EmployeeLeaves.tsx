@@ -12,6 +12,7 @@ import {
   isUuid,
   type SkyTrackLeave,
   type SkyTrackEmployeeLeaveBalance,
+  type LeaveBalanceHistoryItem,
   type PublicHolidayItem,
   isSessionExpiredError
 } from '../../lib/api'
@@ -39,6 +40,7 @@ import {
   Users
 } from 'lucide-react'
 import { SkeletonCards } from '../Skeleton'
+import { LeaveBalanceHistory } from '../LeaveBalanceHistory'
 
 export function EmployeeLeaves() {
   const { token, employee, logout, updateEmployee } = useAuth()
@@ -46,6 +48,7 @@ export function EmployeeLeaves() {
   // Data states
   const [leaves, setLeaves] = useState<SkyTrackLeave[]>([])
   const [balances, setBalances] = useState<SkyTrackEmployeeLeaveBalance | null>(null)
+  const [balanceHistory, setBalanceHistory] = useState<LeaveBalanceHistoryItem[]>([])
   const [remoteHolidays, setRemoteHolidays] = useState<PublicHolidayItem[]>([])
   const [remoteManagerName, setRemoteManagerName] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -170,6 +173,7 @@ export function EmployeeLeaves() {
       if (balanceRes.status === 'fulfilled' && balanceRes.value) {
         const bVal = balanceRes.value as any
         if (bVal.balance) setBalances(bVal.balance)
+        if (Array.isArray(bVal.history)) setBalanceHistory(bVal.history)
 
         const mgr = bVal.reporting_manager_name || bVal.managerName || bVal.manager_name || bVal.reportingManager
         if (!extractedManager && mgr && typeof mgr === 'string' && mgr.trim() && !isUuid(mgr.trim())) {
@@ -1216,6 +1220,15 @@ export function EmployeeLeaves() {
           )}
         </div>
       </div>
+
+      {/* Leave Balance History: leave added each month and leave used */}
+      <LeaveBalanceHistory
+        items={balanceHistory}
+        isLoading={isLoading && balanceHistory.length === 0}
+        className="glass-card rounded-3xl p-6 sm:p-7 shadow-xs border border-slate-200/70"
+        subtitle="Leave added to your balance each month and leave you used"
+        emptyDescription="Your monthly leave credits and leave taken will appear here."
+      />
 
       {/* Past Date Confirmation Modal (Matching Android SkyTrackDialog) */}
       {showPastDateModal && (

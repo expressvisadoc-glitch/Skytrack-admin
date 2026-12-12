@@ -4377,13 +4377,25 @@ async function handleApproveLeave(
 
         if (existingBal) {
           const newUsed = Number(existingBal.used_days ?? 0) + paidDays;
-          await adminClient
+          const { error: usedError } = await adminClient
             .from("employee_leave_balances")
             .update({
               used_days: newUsed,
               updated_at: new Date().toISOString()
             })
             .eq("id", existingBal.id);
+          // Same history row approve_leave_request() writes
+          if (!usedError && paidDays > 0) {
+            await adminClient.from("leave_balance_transactions").insert({
+              employee_id: leaveReq.employee_id,
+              leave_type: canonicalType,
+              transaction_type: "approval",
+              days: paidDays,
+              reference_id: leaveReq.request_id ?? null,
+              reason: "Paid leave used for approved leave",
+              created_by: employee.id
+            });
+          }
         } else {
           const alloc = canonicalType === "casual" ? 12 : 6;
           await adminClient
@@ -4709,13 +4721,26 @@ async function handleCancelLeave(
           const currentUsed = Number(balanceRecord.used_days ?? 0);
           const newUsed = Math.max(0, currentUsed - refundDays);
 
-          await adminClient
+          const { error: refundError } = await adminClient
             .from("employee_leave_balances")
             .update({
               used_days: newUsed,
               updated_at: new Date().toISOString()
             })
             .eq("id", balanceRecord.id);
+
+          // Show the returned days in the leave balance history
+          if (!refundError && currentUsed - newUsed > 0) {
+            await adminClient.from("leave_balance_transactions").insert({
+              employee_id: leaveRecord.employee_id,
+              leave_type: leaveType,
+              transaction_type: "reversal",
+              days: currentUsed - newUsed,
+              reference_id: leaveRecord.request_id ?? null,
+              reason: "Paid leave returned for cancelled leave",
+              created_by: employee.id
+            });
+          }
         }
       }
     }
@@ -4852,6 +4877,7 @@ async function handleLeaveBalance(
     );
 
   const managerName = await resolveReportingManagerName(employee.reporting_manager_id);
+  const history = await loadLeaveBalanceHistory(employee.id);
 
   return json({
     success: true,
@@ -4872,8 +4898,101 @@ async function handleLeaveBalance(
     reportingManager: managerName || null,
     reporting_manager_name: managerName || null,
     reportingManagerId: employee.reporting_manager_id || null,
-    reporting_manager_id: employee.reporting_manager_id || null
+    reporting_manager_id: employee.reporting_manager_id || null,
+    // Newest first: leave added (monthly credits, opening balance, admin adjustments, cancelled
+    // leave returned) and leave used
+    history
   });
+}
+
+// =============================================================
+// LEAVE BALANCE HISTORY
+// =============================================================
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function shortLeaveDate(iso: string): string {
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  return y && m && d ? `${d} ${SHORT_MONTHS[m - 1]} ${y}` : String(iso);
+}
+
+function leaveDatesLabel(from?: string | null, to?: string | null): string | null {
+  if (!from) return null;
+  const a = shortLeaveDate(from);
+  const b = to && String(to).slice(0, 10) !== String(from).slice(0, 10) ? shortLeaveDate(to) : null;
+  return b ? `${a} – ${b}` : a;
+}
+
+/**
+ * Leave balance history for one employee, newest first. Each item: kind (credit | used | returned |
+ * adjustment), title, description, signed days (+ adds to the balance, - takes from it), leave type
+ * and date. Never fails the caller: on error it returns an empty list.
+ */
+async function loadLeaveBalanceHistory(employeeId: string): Promise<any[]> {
+  try {
+    const { data: rows, error } = await adminClient
+      .from("leave_balance_transactions")
+      .select("id, leave_type, transaction_type, days, reference_id, reason, created_at")
+      .eq("employee_id", employeeId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error || !rows) return [];
+
+    const requestIds = [...new Set(rows
+      .filter((r: any) => (r.transaction_type === "approval" || r.transaction_type === "reversal") && r.reference_id)
+      .map((r: any) => String(r.reference_id)))];
+    const leaveDates = new Map<string, { from: string | null; to: string | null }>();
+    if (requestIds.length) {
+      const { data: leaves } = await adminClient
+        .from("leaves")
+        .select("request_id, from_date, to_date")
+        .in("request_id", requestIds);
+      for (const l of leaves ?? []) leaveDates.set(String(l.request_id), { from: l.from_date, to: l.to_date });
+    }
+
+    return rows.map((r: any) => {
+      const days = Math.abs(Number(r.days ?? 0));
+      const typeLabel = r.leave_type === "sick" ? "Sick" : "Casual";
+      const ref = r.reference_id ? String(r.reference_id) : null;
+      const dates = ref ? leaveDatesLabel(leaveDates.get(ref)?.from, leaveDates.get(ref)?.to) : null;
+      let kind: string, title: string, description: string | null, signed: number;
+      switch (r.transaction_type) {
+        case "approval":
+          kind = "used"; title = "Leave taken"; signed = -days;
+          description = [dates ? `${typeLabel} leave on ${dates}` : `${typeLabel} leave`, ref].filter(Boolean).join(" · ");
+          break;
+        case "reversal":
+          kind = "returned"; title = "Leave cancelled"; signed = days;
+          description = [dates ? `Days returned for ${dates}` : "Days returned", ref].filter(Boolean).join(" · ");
+          break;
+        case "manual_adjustment":
+          signed = Number(r.days ?? 0);
+          kind = "adjustment"; title = signed >= 0 ? "Added by admin" : "Removed by admin";
+          description = r.reason ? String(r.reason) : null;
+          break;
+        default: // accrual
+          kind = "credit";
+          signed = days;
+          title = ref === "OPENING" ? "Opening balance" : "Monthly credit";
+          description = ref === "OPENING" ? `${typeLabel} leave given before monthly credits started` : (r.reason ? String(r.reason) : null);
+      }
+      return {
+        id: r.id,
+        kind,
+        title,
+        description,
+        leaveType: r.leave_type,
+        leave_type: r.leave_type,
+        days: signed,
+        reference: ref,
+        date: r.created_at,
+        created_at: r.created_at
+      };
+    });
+  } catch (e) {
+    console.warn("Could not load leave balance history:", e);
+    return [];
+  }
 }
 
 // =============================================================

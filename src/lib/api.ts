@@ -2534,10 +2534,22 @@ export async function getLeaveHistory(
   })
 }
 
+/** One change to an employee's leave balance; days is + when leave was added, - when it was used */
+export interface LeaveBalanceHistoryItem {
+  id: string
+  kind: 'credit' | 'used' | 'returned' | 'adjustment'
+  title: string
+  description: string | null
+  leaveType: 'casual' | 'sick'
+  days: number
+  reference: string | null
+  date: string
+}
+
 export async function getLeaveBalance(
   token: string,
   employeeId?: string
-): Promise<{ success: boolean; balance: SkyTrackEmployeeLeaveBalance }> {
+): Promise<{ success: boolean; balance: SkyTrackEmployeeLeaveBalance; history?: LeaveBalanceHistoryItem[] }> {
   return fetchSkyTrackApi(token, {
     action: 'leave_balance',
     employeeId,

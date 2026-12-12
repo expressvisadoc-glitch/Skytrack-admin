@@ -12,6 +12,7 @@ import {
   getLeaveBalance,
   adjustLeaveBalance,
   type SkyTrackEmployeeLeaveBalance,
+  type LeaveBalanceHistoryItem,
   getOrganizationData,
   updateEmployeeOrganization,
   updateEmployeeId,
@@ -21,6 +22,7 @@ import {
 } from '../lib/api'
 import { EmployeeSalarySection } from './EmployeeSalarySection'
 import { EmptyState } from './EmptyState'
+import { LeaveBalanceHistory } from './LeaveBalanceHistory'
 import { SkeletonTableRows } from './Skeleton'
 
 interface EmployeeDetailsProps {
@@ -50,6 +52,7 @@ export function EmployeeDetails({
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceHistoryItem[]>([])
   const [leaveHistory, setLeaveHistory] = useState<LeaveHistoryItem[]>([])
   const [leaveBalance, setLeaveBalance] = useState<SkyTrackEmployeeLeaveBalance | null>(null)
+  const [balanceHistory, setBalanceHistory] = useState<LeaveBalanceHistoryItem[]>([])
   const [orgData, setOrgData] = useState<OrganizationData | null>(null)
   const [isOrgLoading, setIsOrgLoading] = useState<boolean>(false)
   const [isLoading, setIsLoading] = useState<boolean>(true)
@@ -209,6 +212,7 @@ export function EmployeeDetails({
       setLeaveHistory(attData.leaveHistory)
       if (balanceRes?.success && balanceRes.balance) {
         setLeaveBalance(balanceRes.balance)
+        setBalanceHistory(Array.isArray(balanceRes.history) ? balanceRes.history : [])
       }
       if (orgRes) {
         setOrgData(orgRes)
@@ -1274,6 +1278,15 @@ export function EmployeeDetails({
               </div>
             </div>
           </div>
+        )}
+
+        {/* Leave Balance History: monthly credits, adjustments and leave used */}
+        {(leaveBalance || isLoading) && (
+          <LeaveBalanceHistory
+            items={balanceHistory}
+            isLoading={isLoading && balanceHistory.length === 0}
+            emptyDescription="Monthly leave credits, adjustments and leave taken by this employee will appear here."
+          />
         )}
 
         {/* Attendance History Section */}
