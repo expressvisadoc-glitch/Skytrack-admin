@@ -9,6 +9,7 @@ import {
   IdCard,
   AlertCircle
 } from 'lucide-react'
+import { confirmDialog } from '../ui/dialogs'
 
 export function EmployeeProfile() {
   const { token, employee, logout } = useAuth()
@@ -58,8 +59,8 @@ export function EmployeeProfile() {
     }
   }
 
-  const handleLogoutConfirm = () => {
-    if (window.confirm('Are you sure you want to sign out of your SkyTrack workspace?')) {
+  const handleLogoutConfirm = async () => {
+    if (await confirmDialog({ title: 'Sign out?', message: 'You will need to sign in again to use SkyTrack.', confirmLabel: 'Sign out' })) {
       logout()
     }
   }

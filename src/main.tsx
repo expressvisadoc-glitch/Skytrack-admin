@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './contexts/AuthContext.tsx'
+import { DialogHost } from './components/ui/DialogHost.tsx'
 
 // Icons use the Material Symbols font: start loading it now and reveal icons only once it is ready
 // (see .icons-ready in index.css), so icon names never flash as text while the font downloads.
@@ -19,6 +20,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
       <App />
+      <DialogHost />
     </AuthProvider>
   </StrictMode>,
 )

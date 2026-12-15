@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { GlassBackdrop } from './GlassBackdrop'
 import { ThemeToggle } from './ThemeToggle'
+import { alertDialog } from './ui/dialogs'
 
 interface LoginProps {
   onLoginSuccess?: (credential: string) => void
@@ -181,7 +182,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
                   <button
                     type="button"
                     onClick={() =>
-                      alert(
+                      alertDialog(
                         'Please contact Airfield IT Security Command at ext. 4402 or security@skytrack.aero to reset your credentials.'
                       )
                     }

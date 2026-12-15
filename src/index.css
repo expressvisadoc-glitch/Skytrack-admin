@@ -41,6 +41,16 @@
   }
   body {
     overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* Form controls use the app font, not the browser's system font */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 }
 
@@ -231,13 +241,80 @@
   }
 }
 
-/* iOS zooms the page when a field under 16px gets focus; keep fields at 16px on touch phones */
-@media (max-width: 639.98px) and (pointer: coarse) {
-  input:not([type='checkbox']):not([type='radio']):not([type='range']),
-  select,
-  textarea {
-    font-size: 16px;
-  }
+/* Form controls in the app's own style instead of the browser's (selects, dates and times are components in
+   components/ui/Pickers.tsx; these cover checkboxes, radios and number fields) */
+input[type='checkbox']:not(.sr-only),
+input[type='radio']:not(.sr-only) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  border: 1.5px solid var(--color-slate-300);
+  background-color: var(--color-white);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
+}
+input[type='checkbox']:not(.sr-only) {
+  border-radius: 0.35rem;
+}
+input[type='radio']:not(.sr-only) {
+  border-radius: 9999px;
+}
+input[type='checkbox']:not(.sr-only)::before {
+  content: '';
+  width: 0.62rem;
+  height: 0.62rem;
+  transform: scale(0);
+  transition: transform 120ms;
+  background-color: #fff;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+input[type='radio']:not(.sr-only)::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  transform: scale(0);
+  transition: transform 120ms;
+  background-color: #fff;
+}
+input[type='checkbox']:not(.sr-only):checked,
+input[type='radio']:not(.sr-only):checked {
+  background-color: #ef4444;
+  border-color: #ef4444;
+}
+input[type='checkbox']:not(.sr-only):checked::before,
+input[type='radio']:not(.sr-only):checked::before {
+  transform: scale(1);
+}
+input[type='checkbox']:not(.sr-only):hover:not(:checked),
+input[type='radio']:not(.sr-only):hover:not(:checked) {
+  border-color: var(--color-slate-400);
+}
+input[type='checkbox']:not(.sr-only):focus-visible,
+input[type='radio']:not(.sr-only):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.25);
+}
+input[type='checkbox']:not(.sr-only):disabled,
+input[type='radio']:not(.sr-only):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Number fields: no browser spinner arrows */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 /* Keep the page from sliding sideways when something is a few pixels too wide */

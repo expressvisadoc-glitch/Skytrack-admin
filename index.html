@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // iOS Safari zooms in when a small text field gets focus. maximum-scale stops that auto-zoom on iOS only;
+      // iOS still lets people pinch-zoom, and other browsers keep the default so their zoom is untouched.
+      if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+      }
+    </script>
     <title>skytrack-admin</title>
     <!-- Apply a saved dark theme before the first paint (lib/theme.ts) -->
     <script>

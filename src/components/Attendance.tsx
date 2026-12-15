@@ -11,6 +11,7 @@ import { EmployeeAttendanceHistory } from './EmployeeAttendanceHistory'
 import { EmptyState } from './EmptyState'
 import { SkeletonTableRows } from './Skeleton'
 import { AttendanceDayEditor } from './AttendanceDayEditor'
+import { DatePicker, Select } from './ui/Pickers'
 
 export function Attendance() {
   const { token, logout } = useAuth()
@@ -400,16 +401,13 @@ export function Attendance() {
                   <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                 </button>
 
-                <div className="relative flex items-center gap-1.5 px-2">
-                  <span className="material-symbols-outlined text-[17px] text-red-600">
-                    calendar_today
-                  </span>
-                  <input
-                    type="date"
+                <div className="relative flex items-center gap-1.5 px-1">
+                  <DatePicker
                     value={selectedDate}
                     max={todayIsoDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                    onChange={(v) => v && setSelectedDate(v)}
+                    aria-label="Attendance date"
+                    className="h-7 px-1.5 rounded-lg bg-transparent hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
                   />
                   {isToday ? (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
@@ -456,30 +454,19 @@ export function Attendance() {
 
               {/* Quick Employee Monthly History Dropdown */}
               {records.length > 0 && (
-                <div className="flex items-center bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 hover:bg-slate-100 transition-colors">
-                  <span className="material-symbols-outlined text-[16px] text-red-600 mr-1.5">
-                    person_search
-                  </span>
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      const found = records.find(
-                        (r) => r.employeeId === e.target.value || r.employeeDbId === e.target.value
-                      )
-                      if (found) handleOpenEmployeeHistory(found)
-                    }}
-                    className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
-                  >
-                    <option value="" disabled>
-                      View Monthly History...
-                    </option>
-                    {records.map((r) => (
-                      <option key={r.id} value={r.employeeId}>
-                        {r.employeeName} ({r.employeeId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  value=""
+                  onChange={(v) => {
+                    const found = records.find((r) => r.employeeId === v || r.employeeDbId === v)
+                    if (found) handleOpenEmployeeHistory(found)
+                  }}
+                  icon="person_search"
+                  placeholder="View monthly history…"
+                  aria-label="Open an employee's monthly history"
+                  menuWidth={280}
+                  className="h-9 pl-2.5 pr-2 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
+                  options={records.map((r) => ({ value: r.employeeId, label: r.employeeName, description: r.employeeId }))}
+                />
               )}
             </div>
           </div>

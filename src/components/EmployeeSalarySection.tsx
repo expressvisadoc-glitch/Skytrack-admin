@@ -12,6 +12,7 @@ import { currentUtcMonth, salaryStatusMessage } from '../lib/salary'
 import { SalaryBreakdown } from './SalaryBreakdown'
 import { EmptyState } from './EmptyState'
 import { SkeletonLines } from './Skeleton'
+import { DatePicker } from './ui/Pickers'
 
 const MAX_MONTHLY_GROSS = 10000000
 
@@ -180,8 +181,8 @@ export function EmployeeSalarySection({ employeeId, employeeName }: EmployeeSala
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="sal-from" className="text-[11px] font-bold text-slate-500 uppercase">Effective from</label>
-              <input id="sal-from" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-slate-200 text-sm font-medium focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-white" />
+              <DatePicker id="sal-from" value={effectiveFrom} onChange={setEffectiveFrom} aria-label="Effective from"
+                className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm font-medium focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-white" />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">

@@ -41,6 +41,7 @@ import {
 } from 'lucide-react'
 import { SkeletonCards } from '../Skeleton'
 import { LeaveBalanceHistory } from '../LeaveBalanceHistory'
+import { confirmDialog } from '../ui/dialogs'
 
 export function EmployeeLeaves() {
   const { token, employee, logout, updateEmployee } = useAuth()
@@ -459,7 +460,7 @@ export function EmployeeLeaves() {
   // Cancel pending leave
   const handleCancel = async (leaveId: string, requestId?: string) => {
     if (!token || cancellingId) return
-    if (!window.confirm('Are you sure you want to cancel this pending leave request?')) {
+    if (!(await confirmDialog({ title: 'Cancel leave request?', message: 'This pending leave request will be withdrawn.', confirmLabel: 'Cancel request', cancelLabel: 'Keep it', tone: 'danger' }))) {
       return
     }
 

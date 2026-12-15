@@ -2,6 +2,8 @@ import { useState, useMemo, useRef, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { seedPublicHolidays, fetchPublicHolidaysApi, deletePublicHoliday, savePublicHoliday } from '../lib/api'
+import { confirmDialog } from './ui/dialogs'
+import { DatePicker, Select } from './ui/Pickers'
 
 export interface PublicHolidayItem {
   id: string
@@ -455,7 +457,7 @@ export function PublicHolidays() {
   }
 
   const handleDeleteHoliday = async (holiday: PublicHolidayItem) => {
-    if (!window.confirm(`Are you sure you want to remove "${holiday.name}" from the ${currentYear} holiday calendar?`)) {
+    if (!(await confirmDialog({ title: 'Remove holiday?', message: `"${holiday.name}" will be removed from the ${currentYear} holiday calendar.`, confirmLabel: 'Remove', tone: 'danger' }))) {
       return
     }
 
@@ -977,27 +979,22 @@ export function PublicHolidays() {
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="relative">
-                <select
+              <div className="min-w-[13rem]">
+                <Select
+                  aria-label="Holiday type"
                   value={typeFilter}
-                  onChange={(e) => {
-                    setTypeFilter(e.target.value)
+                  onChange={(v) => {
+                    setTypeFilter(v)
                     setCurrentPage(1)
                   }}
-                  className="appearance-none bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 text-slate-700 pl-3.5 pr-8 py-2 rounded-xl text-xs font-semibold focus:outline-none cursor-pointer transition-colors"
-                >
-                  <option value="">Type: All Types</option>
-                  <option value="gazetted">
-                    Gazetted National (Mandatory)
-                  </option>
-                  <option value="restricted">
-                    Restricted Holiday (Optional)
-                  </option>
-                </select>
-
-                <span className="material-symbols-outlined absolute right-2.5 top-2.5 pointer-events-none text-slate-400 text-[16px]">
-                  expand_more
-                </span>
+                  displayValue={typeFilter === 'gazetted' ? 'Gazetted (mandatory)' : typeFilter === 'restricted' ? 'Restricted (optional)' : 'All holiday types'}
+                  className="h-9 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 text-slate-700 pl-3.5 pr-2.5 rounded-xl text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 transition-colors w-full"
+                  options={[
+                    { value: '', label: 'All holiday types' },
+                    { value: 'gazetted', label: 'Gazetted national', description: 'Mandatory' },
+                    { value: 'restricted', label: 'Restricted holiday', description: 'Optional' },
+                  ]}
+                />
               </div>
 
               {(searchQuery || typeFilter) && (
@@ -1473,11 +1470,11 @@ export function PublicHolidays() {
                       Date
                     </label>
 
-                    <input
+                    <DatePicker
                       value={formDate}
-                      onChange={(e) => setFormDate(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200/70 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer"
-                      type="date"
+                      onChange={setFormDate}
+                      aria-label="Holiday date"
+                      className="w-full h-9 bg-slate-50 border border-slate-200/70 px-3 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                     />
                   </div>
 

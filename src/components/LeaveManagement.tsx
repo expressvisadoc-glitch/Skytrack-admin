@@ -11,6 +11,7 @@ import { EmptyState } from './EmptyState'
 import { ShortcutArrow } from './ShortcutArrow'
 import { openEmployeeScreen } from '../lib/navigation'
 import { SkeletonTable } from './Skeleton'
+import { confirmDialog, alertDialog } from './ui/dialogs'
 
 export function LeaveManagement() {
   const { token } = useAuth()
@@ -93,7 +94,7 @@ export function LeaveManagement() {
       await loadSubmissions()
     } catch (err: any) {
       console.error('Error approving leave:', err)
-      alert(err.message || 'Failed to approve leave request.')
+      alertDialog(err.message || 'Failed to approve leave request.')
     } finally {
       setIsUpdating(null)
     }
@@ -115,7 +116,7 @@ export function LeaveManagement() {
       await loadSubmissions()
     } catch (err: any) {
       console.error('Error rejecting leave:', err)
-      alert(err.message || 'Failed to reject leave request.')
+      alertDialog(err.message || 'Failed to reject leave request.')
     } finally {
       setIsUpdating(null)
     }
@@ -135,7 +136,7 @@ export function LeaveManagement() {
       ? `Are you sure you want to cancel the approved leave for ${leave?.employeeName || 'this employee'}? Any deducted leave balance will be restored.`
       : `Are you sure you want to cancel the leave request for ${leave?.employeeName || 'this employee'}?`
 
-    if (!window.confirm(confirmMsg)) {
+    if (!(await confirmDialog({ title: 'Cancel leave?', message: confirmMsg, confirmLabel: 'Cancel leave', cancelLabel: 'Keep it', tone: 'danger' }))) {
       return
     }
 
@@ -145,7 +146,7 @@ export function LeaveManagement() {
       await loadSubmissions()
     } catch (err: any) {
       console.error('Error cancelling leave:', err)
-      alert(err.message || 'Failed to cancel leave request.')
+      alertDialog(err.message || 'Failed to cancel leave request.')
     } finally {
       setIsUpdating(null)
     }

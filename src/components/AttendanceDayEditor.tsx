@@ -7,6 +7,7 @@ import {
   getCurrentTimeInput,
   formatTime,
 } from '../lib/api'
+import { TimePicker } from './ui/Pickers'
 
 export interface AttendanceDayEditorProps {
   token: string
@@ -154,8 +155,10 @@ export function AttendanceDayEditor({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <input type="time" value={value} onChange={(e) => setValue(e.target.value)} aria-label={isIn ? 'Check in time' : 'Check out time'}
-            className={`flex-1 min-w-0 ${inputCls}`} />
+          <div className="flex-1 min-w-0">
+            <TimePicker value={value} onChange={setValue} aria-label={isIn ? 'Check in time' : 'Check out time'}
+              className={`w-full h-8 ${inputCls}`} />
+          </div>
           <button type="button" disabled={busy || !value} onClick={() => saveTime(which)}
             className={`px-3.5 py-1.5 rounded-lg ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'} active:scale-95 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 shrink-0 cursor-pointer`}>
             {busy ? <Spinner /> : <span className="material-symbols-outlined text-[15px]">{isIn ? 'login' : 'logout'}</span>}

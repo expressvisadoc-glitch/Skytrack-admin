@@ -11,6 +11,7 @@ import {
 } from '../lib/api'
 import { formatMinutes, latePolicySummary } from '../lib/salary'
 import { SkeletonPage } from './Skeleton'
+import { Select } from './ui/Pickers'
 
 // Mirrors PAYROLL_POLICY_LIMITS in the skytrack-api Edge Function and the table CHECK constraints.
 const LIMITS = {
@@ -609,12 +610,12 @@ export function PayrollSettings() {
           <div className="flex flex-col gap-1.5 sm:max-w-sm">
             <label htmlFor="pp-tz" className="text-[11px] font-bold text-slate-500 uppercase">Office timezone</label>
             {timezoneList.length > 0 ? (
-              <select id="pp-tz" value={form.officeTimezone} onChange={(e) => updateField('officeTimezone', e.target.value)} className={inputClass('officeTimezone')}>
-                {!timezoneSet.has(form.officeTimezone) && <option value={form.officeTimezone}>{form.officeTimezone || 'Select…'}</option>}
-                {timezoneList.map((tz) => (
-                  <option key={tz} value={tz}>{tz}</option>
-                ))}
-              </select>
+              <Select id="pp-tz" aria-label="Office timezone" value={form.officeTimezone} onChange={(v) => updateField('officeTimezone', v)}
+                className={`w-full ${inputClass('officeTimezone')}`} searchable
+                options={[
+                  ...(!timezoneSet.has(form.officeTimezone) ? [{ value: form.officeTimezone, label: form.officeTimezone || 'Select…' }] : []),
+                  ...timezoneList.map((tz) => ({ value: tz, label: tz.replace(/_/g, ' ') })),
+                ]} />
             ) : (
               <input id="pp-tz" type="text" value={form.officeTimezone} onChange={(e) => updateField('officeTimezone', e.target.value)} className={inputClass('officeTimezone')} />
             )}

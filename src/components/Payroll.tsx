@@ -1,11 +1,13 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getPayrollMonth,
   lockPayrollMonth,
   reopenPayrollMonth,
   getEmployeePayslip,
+  getEmployeeSalary,
   formatRupees,
+  type SalaryDay,
   type PayrollMonthRow,
   type PayrollRunInfo,
 } from '../lib/api'
@@ -15,6 +17,8 @@ import { ShortcutArrow } from './ShortcutArrow'
 import { downloadPayslipPdf } from '../lib/payslipPdf'
 import { EmptyState } from './EmptyState'
 import { SkeletonTable } from './Skeleton'
+import { PayrollDayDetail, type DayDetail } from './PayrollDayDetail'
+import { MonthPicker } from './ui/Pickers'
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback
@@ -86,6 +90,8 @@ export function Payroll() {
   const [reopenReason, setReopenReason] = useState('')
   const [isWorking, setIsWorking] = useState(false)
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [dayDetails, setDayDetails] = useState<Record<string, DayDetail>>({})
 
   const load = useCallback((target: string) => {
     if (!token) return Promise.resolve()
@@ -108,7 +114,48 @@ export function Payroll() {
     if (!/^\d{4}-\d{2}$/.test(value) || value > currentUtcMonth()) return
     setIsLoading(true)
     setNotice(null)
+    setExpanded(new Set())
+    setDayDetails({})
     setMonth(value)
+  }
+
+  // The day-by-day list behind a row's deductions. Newer servers send it with the month; otherwise it comes from
+  // the frozen payslip (locked month) or the live salary (current month).
+  const loadDayDetail = async (row: PayrollMonthRow) => {
+    const key = row.employee.id
+    if (row.salary.days) {
+      setDayDetails((d) => ({ ...d, [key]: { status: 'ready', days: row.salary.days ?? [] } }))
+      return
+    }
+    if (!token) return
+    setDayDetails((d) => ({ ...d, [key]: { status: 'loading' } }))
+    try {
+      let days: SalaryDay[] | undefined
+      if (row.payslip) {
+        const res = await getEmployeePayslip(token, row.employee.id, month, row.payslip.version)
+        days = res.payslip.salary.days
+      } else if (month === currentUtcMonth()) {
+        const res = await getEmployeeSalary(token, row.employee.id)
+        days = res.currentMonth?.days
+      }
+      setDayDetails((d) => ({
+        ...d,
+        [key]: days ? { status: 'ready', days } : { status: 'unavailable' },
+      }))
+    } catch (err: unknown) {
+      setDayDetails((d) => ({ ...d, [key]: { status: 'error', message: errorMessage(err, 'Could not load the days.') } }))
+    }
+  }
+
+  const toggleRow = (row: PayrollMonthRow) => {
+    const key = row.employee.id
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+    if (!expanded.has(key) && (!dayDetails[key] || dayDetails[key].status === 'error')) loadDayDetail(row)
   }
 
   const handleLock = async () => {
@@ -273,8 +320,8 @@ export function Payroll() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input type="month" value={month} max={currentUtcMonth()} onChange={(e) => changeMonth(e.target.value)} aria-label="Payroll month"
-                className="h-10 px-3 rounded-lg border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500" />
+              <MonthPicker value={month} max={currentUtcMonth()} onChange={changeMonth} aria-label="Payroll month"
+                className="h-10 min-w-[11rem] px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500" />
               <button type="button" onClick={() => setIsRevealed((v) => !v)} aria-pressed={isRevealed}
                 className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer">
                 <span className="material-symbols-outlined text-[18px]">{isRevealed ? 'visibility_off' : 'visibility'}</span>
@@ -341,7 +388,7 @@ export function Payroll() {
             <EmptyState icon="group_off" title="No employees for this month" description="Active employees and anyone with attendance in the month appear here." />
           ) : (
             <div className="overflow-x-auto">
-              <table className="item-list w-full text-sm">
+              <table className="item-list w-full text-sm tabular-nums">
                 <thead>
                   <tr className="text-left text-[11px] text-slate-400 uppercase tracking-wide">
                     <th className="py-2.5 px-3 font-bold">Employee</th>
@@ -359,10 +406,35 @@ export function Payroll() {
                   {rows.map((row) => {
                     const { employee, salary } = row
                     const message = salaryStatusMessage(salary)
+                    const canExpand = !message
+                    const isOpen = canExpand && expanded.has(employee.id)
+                    const detailId = `payroll-days-${employee.id}`
                     return (
-                      <tr key={employee.id} className="align-top hover:bg-slate-50/70 transition-colors">
+                      <Fragment key={employee.id}>
+                      <tr
+                        className={`align-top transition-colors ${canExpand ? 'cursor-pointer hover:bg-slate-50/70' : ''} ${isOpen ? 'row-highlight' : ''}`}
+                        onClick={(e) => {
+                          if (!canExpand || (e.target as HTMLElement).closest('button, a')) return
+                          toggleRow(row)
+                        }}
+                      >
                         <td className="py-3 px-3">
-                          <div className="flex flex-col">
+                          <div className="flex items-start gap-2">
+                          {canExpand ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleRow(row)}
+                              aria-expanded={isOpen}
+                              aria-controls={detailId}
+                              aria-label={`${isOpen ? 'Hide' : 'Show'} ${employee.name}'s deduction days`}
+                              className={`mt-px w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-all cursor-pointer ${isOpen ? 'bg-red-500 text-white shadow-sm shadow-red-500/25' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
+                            >
+                              <span className={`material-symbols-outlined text-[18px] transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}>chevron_right</span>
+                            </button>
+                          ) : (
+                            <span className="w-6 shrink-0" aria-hidden="true" />
+                          )}
+                          <div className="flex flex-col min-w-0">
                             <span className="group/item flex items-center gap-1.5 self-start">
                               <span className="font-semibold text-slate-800">{employee.name}</span>
                               <ShortcutArrow label={`Open ${employee.name}'s employee details`} onClick={() => openEmployeeScreen('employees', employee.employeeId)} />
@@ -380,6 +452,7 @@ export function Payroll() {
                                 )}
                               </span>
                             ))}
+                          </div>
                           </div>
                         </td>
                         {message ? (
@@ -434,6 +507,19 @@ export function Payroll() {
                           </>
                         )}
                       </tr>
+                      {isOpen && (
+                        <tr className="row-detail">
+                          <td colSpan={isLocked ? 9 : 8} id={detailId} className="p-0">
+                            <PayrollDayDetail
+                              row={row}
+                              detail={dayDetails[employee.id]}
+                              amount={amount}
+                              onRetry={() => loadDayDetail(row)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     )
                   })}
                 </tbody>
@@ -463,3 +549,4 @@ export function Payroll() {
     </main>
   )
 }
+

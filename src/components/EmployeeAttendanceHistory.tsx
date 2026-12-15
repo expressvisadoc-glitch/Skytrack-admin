@@ -8,6 +8,7 @@ import {
 import { EmptyState } from './EmptyState'
 import { SkeletonTableRows, SkeletonValue } from './Skeleton'
 import { AttendanceDayEditor } from './AttendanceDayEditor'
+import { Select } from './ui/Pickers'
 
 interface EmployeeOption {
   id: string
@@ -170,103 +171,115 @@ export function EmployeeAttendanceHistory({
   return (
     <main className="relative min-h-screen w-full px-4 sm:px-8 py-7 pt-20 sm:pt-24 print:pt-4 print:px-2 print:bg-white">
       <div className="flex flex-col w-full gap-6 max-w-[1600px] mx-auto">
-        {/* Top Header Bar & Breadcrumb */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 print:hidden">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onBack}
-                className="group flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white hover:bg-red-50 border border-slate-200/80 hover:border-red-200 text-slate-700 hover:text-red-700 text-xs font-bold transition-all shadow-xs cursor-pointer"
-                type="button"
-              >
-                <span className="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform">
-                  arrow_back
-                </span>
-                <span>Back to Attendance</span>
-              </button>
-              <span className="text-slate-300">/</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-red-100/70 text-red-700 text-[11px] font-bold uppercase tracking-wider">
-                MONTHLY AUDIT TRAIL
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 mt-1">
-              <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
-                {employee.name}
-              </h1>
-              <span className="px-3 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs">
-                {employee.employeeId}
-              </span>
-              <span className="text-sm text-slate-500">
-                • {employee.role} ({employee.department})
-              </span>
-            </div>
-          </div>
-
-          {/* Employee & Month Controls */}
-          <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
-            {/* Employee Switcher (if list provided) */}
-            {allEmployees.length > 0 && (
-              <div className="relative flex items-center bg-white border border-slate-200/80 rounded-2xl shadow-xs px-3 py-2">
-                <span className="material-symbols-outlined text-[18px] text-slate-400 mr-2">
-                  badge
-                </span>
-                <div className="flex flex-col mr-2">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                    EMPLOYEE
-                  </span>
-                  <select
-                    value={currentEmpId}
-                    onChange={(e) => handleSwitchEmployee(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer pr-4"
-                  >
-                    {allEmployees.map((emp) => (
-                      <option key={emp.id || emp.employeeId} value={emp.employeeId || emp.id}>
-                        {emp.name} ({emp.employeeId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Selectable Month Dropdown (Starts from joining date) */}
-            <div className="relative flex items-center bg-white border border-red-200 rounded-2xl shadow-xs px-3.5 py-2 ring-2 ring-red-500/10">
-              <span className="material-symbols-outlined text-[19px] text-red-600 mr-2.5">
-                calendar_month
-              </span>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-bold text-red-600 uppercase tracking-wider">
-                  SELECTABLE MONTH
-                </span>
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => handleMonthChange(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer pr-4"
-                >
-                  {availableMonths.length === 0 ? (
-                    <option value={selectedMonth}>{attendanceData?.monthName || 'Current Month'}</option>
-                  ) : (
-                    availableMonths.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-            </div>
-
-            {/* Print / Export Action */}
+        {/* Header: breadcrumb, who this is, and the employee / month switchers */}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
-              onClick={handlePrint}
-              className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              title="Print Timesheet"
+              onClick={onBack}
+              className="group flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white hover:bg-red-50 border border-slate-200/80 hover:border-red-200 text-slate-700 hover:text-red-700 text-xs font-bold transition-all shadow-xs cursor-pointer"
               type="button"
             >
-              <span className="material-symbols-outlined text-[18px]">print</span>
-              <span className="hidden sm:inline">Print Timesheet</span>
+              <span className="material-symbols-outlined text-[17px] group-hover:-translate-x-0.5 transition-transform">arrow_back</span>
+              <span>Attendance</span>
             </button>
+            <span className="text-slate-300" aria-hidden="true">/</span>
+            <span className="px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-[10.5px] font-bold uppercase tracking-wider">
+              Monthly audit trail
+            </span>
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {employee.avatar ? (
+                <img
+                  alt=""
+                  src={employee.avatar}
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover ring-2 ring-red-500/15 shadow-xs shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white font-bold text-base sm:text-lg flex items-center justify-center shrink-0 shadow-md shadow-red-500/20">
+                  {employee.name
+                    .split(' ')
+                    .map((w: string) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()}
+                </div>
+              )}
+              <div className="flex flex-col min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <h1 className="text-xl sm:text-2xl lg:text-[1.75rem] font-extrabold text-slate-900 tracking-tight leading-tight">
+                    {employee.name}
+                  </h1>
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/70 text-slate-600 font-bold text-[11px] tracking-wide">
+                    {employee.employeeId}
+                  </span>
+                </div>
+                {[employee.role, employee.department].filter(Boolean).length > 0 && (
+                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    {[employee.role, employee.department].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-wrap sm:items-center gap-2.5 print:hidden">
+              {allEmployees.length > 0 && (
+                <div className="col-span-2 sm:w-64">
+                  <Select
+                    aria-label="Employee"
+                    value={currentEmpId}
+                    onChange={handleSwitchEmployee}
+                    icon="badge"
+                    displayValue={
+                      <span className="flex flex-col leading-tight">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Employee</span>
+                        <span className="text-[13px] font-bold text-slate-900 truncate">{employee.name}</span>
+                      </span>
+                    }
+                    className="w-full h-12 pl-3 pr-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 transition-colors"
+                    options={allEmployees.map((emp) => ({
+                      value: emp.employeeId || emp.id,
+                      label: emp.name,
+                      description: emp.employeeId,
+                    }))}
+                  />
+                </div>
+              )}
+              <div className="min-w-0 sm:w-52">
+                <Select
+                  aria-label="Month"
+                  value={selectedMonth}
+                  onChange={handleMonthChange}
+                  icon="calendar_month"
+                  searchable={false}
+                  displayValue={
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider">Month</span>
+                      <span className="text-[13px] font-bold text-slate-900 truncate">
+                        {availableMonths.find((m) => m.value === selectedMonth)?.label || attendanceData?.monthName || 'Current month'}
+                      </span>
+                    </span>
+                  }
+                  className="w-full h-12 pl-3 pr-2.5 rounded-2xl bg-white border border-red-200 ring-2 ring-red-500/10 shadow-xs hover:border-red-300 focus:outline-none focus-visible:ring-red-500/30 transition-colors"
+                  options={
+                    availableMonths.length === 0
+                      ? [{ value: selectedMonth, label: attendanceData?.monthName || 'Current month' }]
+                      : availableMonths.map((m) => ({ value: m.value, label: m.label }))
+                  }
+                />
+              </div>
+              <button
+                onClick={handlePrint}
+                className="h-12 px-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                title="Print timesheet"
+                aria-label="Print timesheet"
+                type="button"
+              >
+                <span className="material-symbols-outlined text-[19px]">print</span>
+                <span className="hidden sm:inline">Print</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -286,86 +299,31 @@ export function EmployeeAttendanceHistory({
           </div>
         )}
 
-        {/* Employee Profile Overview Card */}
-        <div className="glass-panel border border-slate-200/70 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            {employee.avatar ? (
-              <img
-                alt={employee.name}
-                src={employee.avatar}
-                className="w-14 h-14 rounded-2xl object-cover ring-2 ring-red-500/20 shadow-xs shrink-0"
-              />
-            ) : (
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-xs">
-                {employee.name
-                  .split(' ')
-                  .map((w: string) => w[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()}
-              </div>
-            )}
-
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-slate-900">{employee.name}</span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">
-                  {employee.employeeId}
-                </span>
-              </div>
-              <span className="text-xs text-slate-500 mt-0.5">
-                {employee.role} • {employee.department}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-slate-400">
-                {employee.email && (
-                  <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">mail</span>
-                    {employee.email}
+        {/* Contact and tenure */}
+        {(employee.email || employee.phone || formattedJoiningDate) && (
+          <div className="glass-panel border border-slate-200/70 rounded-2xl p-3 sm:p-4 grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+            {[
+              employee.email ? { icon: 'mail', label: 'Email', value: employee.email, wide: true } : null,
+              employee.phone ? { icon: 'call', label: 'Phone', value: employee.phone, wide: false } : null,
+              formattedJoiningDate ? { icon: 'event_available', label: 'Joined', value: formattedJoiningDate, wide: false } : null,
+            ]
+              .filter((item): item is { icon: string; label: string; value: string; wide: boolean } => item !== null)
+              .map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex items-center gap-3 min-w-0 p-2 sm:p-2.5 rounded-xl bg-slate-50/70 border border-slate-100 ${item.wide ? 'col-span-2 lg:col-span-1' : ''}`}
+                >
+                  <span className="w-9 h-9 rounded-xl bg-white border border-slate-200/70 text-red-600 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
                   </span>
-                )}
-                {employee.phone && (
-                  <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">call</span>
-                    {employee.phone}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Onboarding / Added Date Banner */}
-          <div className="flex flex-wrap items-center gap-3 self-stretch md:self-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
-            {formattedJoiningDate ? (
-              <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                <span className="material-symbols-outlined text-red-600 text-[18px]">
-                  event_available
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    ONBOARDED DATE
-                  </span>
-                  <span className="text-xs font-bold text-slate-900">
-                    Added on {formattedJoiningDate}
+                  <span className="flex flex-col min-w-0">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{item.label}</span>
+                    <span className="text-[13px] font-semibold text-slate-800 truncate" title={item.value}>{item.value}</span>
                   </span>
                 </div>
-              </div>
-            ) : null}
-
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-red-50/50 border border-red-100">
-              <span className="material-symbols-outlined text-red-600 text-[18px]">
-                date_range
-              </span>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-red-600/80 font-bold uppercase tracking-wider">
-                  HISTORY TIMEFRAME
-                </span>
-                <span className="text-xs font-bold text-slate-900">
-                  {attendanceData?.monthName || 'Selected Month'}
-                </span>
-              </div>
-            </div>
+              ))}
           </div>
-        </div>
+        )}
 
         {/* 6 Metric KPI Cards */}
         <div className="kpi-rail grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">

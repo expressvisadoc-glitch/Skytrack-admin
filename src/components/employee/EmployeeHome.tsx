@@ -24,6 +24,7 @@ import {
   BarChart3
 } from 'lucide-react'
 import { SkeletonPage } from '../Skeleton'
+import { confirmDialog } from '../ui/dialogs'
 
 export function EmployeeHome() {
   const { token, employee, logout } = useAuth()
@@ -164,7 +165,7 @@ export function EmployeeHome() {
       return
     }
 
-    if (!window.confirm('Are you sure you want to punch out and end work for today?')) {
+    if (!(await confirmDialog({ title: 'Check out for today?', message: 'This ends your work day.', confirmLabel: 'Check out', tone: 'danger' }))) {
       return
     }
 

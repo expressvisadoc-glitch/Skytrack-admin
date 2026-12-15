@@ -24,6 +24,7 @@ import { EmployeeSalarySection } from './EmployeeSalarySection'
 import { EmptyState } from './EmptyState'
 import { LeaveBalanceHistory } from './LeaveBalanceHistory'
 import { SkeletonTableRows } from './Skeleton'
+import { DatePicker, Select } from './ui/Pickers'
 
 interface EmployeeDetailsProps {
   employee?: EmployeeDirectoryItem | null
@@ -782,19 +783,15 @@ export function EmployeeDetails({
                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                       Department *
                     </label>
-                    <select
+                    <Select
                       required
+                      aria-label="Department"
+                      placeholder="Select department"
                       value={editFormData.departmentId}
-                      onChange={(e) => handleDepartmentChange(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium cursor-pointer"
-                    >
-                      <option value="">Select department</option>
-                      {departmentsList.map(d => (
-                        <option key={d.id} value={d.id}>
-                          {d.department_name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={handleDepartmentChange}
+                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                      options={[{ value: '', label: 'Select department' }, ...departmentsList.map((d) => ({ value: String(d.id), label: d.department_name }))].filter((o) => o.value !== '')}
+                    />
                   </div>
 
                   {/* Email */}
@@ -831,15 +828,17 @@ export function EmployeeDetails({
                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                       Account Status
                     </label>
-                    <select
+                    <Select
+                      aria-label="Account status"
                       value={editFormData.accountStatus}
-                      onChange={(e) => setEditFormData({ ...editFormData, accountStatus: e.target.value as 'Active' | 'Suspended' | 'Pending' })}
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-semibold cursor-pointer"
-                    >
-                      <option value="Active">Active (Operational)</option>
-                      <option value="Suspended">Suspended (Access Revoked)</option>
-                      <option value="Pending">Pending Verification</option>
-                    </select>
+                      onChange={(v) => setEditFormData({ ...editFormData, accountStatus: v as 'Active' | 'Suspended' | 'Pending' })}
+                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                      options={[
+                        { value: 'Active', label: 'Active', description: 'Can sign in and record attendance' },
+                        { value: 'Suspended', label: 'Suspended', description: 'Access revoked' },
+                        { value: 'Pending', label: 'Pending verification' },
+                      ]}
+                    />
                   </div>
 
                   {/* Profile Photo URL */}
@@ -873,23 +872,22 @@ export function EmployeeDetails({
                         <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                           Reporting Manager
                         </label>
-                        <select
+                        <Select
+                          aria-label="Reporting manager"
+                          placeholder="Select reporting manager"
                           value={
                             orgData?.managers.find(
                               m => (m.id && m.id.toLowerCase() === editFormData.reportingManagerId.toLowerCase()) || 
                                    (m.employee_id && m.employee_id.toLowerCase() === editFormData.reportingManagerId.toLowerCase())
                             )?.id || editFormData.reportingManagerId
                           }
-                          onChange={(e) => setEditFormData({ ...editFormData, reportingManagerId: e.target.value })}
-                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
-                        >
-                          <option value="">Select reporting manager</option>
-                          {orgData?.managers.map(m => (
-                            <option key={m.id} value={m.id} disabled={m.employee_id === currentEmp?.code}>
-                              {m.name} ({m.employee_id})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(v) => setEditFormData({ ...editFormData, reportingManagerId: v })}
+                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                          options={[
+                            { value: '', label: 'No reporting manager' },
+                            ...(orgData?.managers ?? []).map((m) => ({ value: String(m.id), label: m.name, description: m.employee_id, disabled: m.employee_id === currentEmp?.code })),
+                          ]}
+                        />
                       </div>
 
                       {/* Department */}
@@ -897,18 +895,14 @@ export function EmployeeDetails({
                         <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                           Department
                         </label>
-                        <select
+                        <Select
+                          aria-label="Department"
+                          placeholder="Select department"
                           value={editFormData.departmentId}
-                          onChange={(e) => handleDepartmentChange(e.target.value)}
-                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium cursor-pointer"
-                        >
-                          <option value="">Select department</option>
-                          {departmentsList.map(d => (
-                            <option key={d.id} value={d.id}>
-                              {d.department_name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={handleDepartmentChange}
+                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                          options={[{ value: '', label: 'Select department' }, ...departmentsList.map((d) => ({ value: String(d.id), label: d.department_name }))]}
+                        />
                       </div>
 
                       {/* Work Shift */}
@@ -916,13 +910,13 @@ export function EmployeeDetails({
                         <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                           Work Shift
                         </label>
-                        <select
+                        <Select
+                          aria-label="Work shift"
+                          placeholder="Select work shift"
                           value={editFormData.workShiftId}
-                          onChange={(e) => setEditFormData({ ...editFormData, workShiftId: e.target.value })}
-                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
-                        >
-                          <option value="">Select work shift</option>
-                          {orgData?.work_shifts.map(s => {
+                          onChange={(v) => setEditFormData({ ...editFormData, workShiftId: v })}
+                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                          options={[{ value: '', label: 'No shift' }, ...(orgData?.work_shifts ?? []).map((s) => {
                             const formatShiftTime = (timeStr: string) => {
                               const [h, m] = timeStr.split(':')
                               const hour = parseInt(h, 10)
@@ -931,13 +925,9 @@ export function EmployeeDetails({
                               return `${h12}:${m} ${ampm}`
                             }
                             const workHrs = Math.round(s.working_minutes / 60)
-                            return (
-                              <option key={s.id} value={s.id}>
-                                {s.shift_name} ({formatShiftTime(s.start_time)} – {formatShiftTime(s.end_time)}, {workHrs} hrs)
-                              </option>
-                            )
-                          })}
-                        </select>
+                            return { value: String(s.id), label: s.shift_name, description: `${formatShiftTime(s.start_time)} – ${formatShiftTime(s.end_time)} · ${workHrs} hrs` }
+                          })]}
+                        />
                       </div>
 
                       {/* Joining Date */}
@@ -945,13 +935,14 @@ export function EmployeeDetails({
                         <label htmlFor="edit-joining-date" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                           Joining Date
                         </label>
-                        <input
+                        <DatePicker
                           id="edit-joining-date"
-                          type="date"
+                          aria-label="Joining date"
                           min="2000-01-01"
                           value={editFormData.joiningDate}
-                          onChange={(e) => setEditFormData({ ...editFormData, joiningDate: e.target.value })}
-                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                          onChange={(v) => setEditFormData({ ...editFormData, joiningDate: v })}
+                          clearable
+                          className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
                         />
                         <span className="text-[11px] text-slate-400">
                           Attendance history starts from this date.
@@ -1064,14 +1055,13 @@ export function EmployeeDetails({
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Leave Type</label>
-                    <select
+                    <Select
+                      aria-label="Leave type"
                       value={adjustFormData.leaveType}
-                      onChange={(e) => setAdjustFormData({ ...adjustFormData, leaveType: e.target.value })}
-                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-red-500 transition-all font-semibold"
-                    >
-                      <option value="casual">Casual Leave</option>
-                      <option value="sick">Sick Leave</option>
-                    </select>
+                      onChange={(v) => setAdjustFormData({ ...adjustFormData, leaveType: v })}
+                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 hover:bg-white focus:bg-white focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10 transition-all font-medium"
+                      options={[{ value: 'casual', label: 'Casual leave' }, { value: 'sick', label: 'Sick leave' }]}
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1.5">

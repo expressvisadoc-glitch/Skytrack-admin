@@ -13,6 +13,7 @@ import {
 } from '../lib/api'
 import { EmptyState } from './EmptyState'
 import { SkeletonPage } from './Skeleton'
+import { TimePicker } from './ui/Pickers'
 
 type ShiftForm = { name: string; startTime: string; endTime: string; breakMinutes: string }
 type DeptForm = { name: string; description: string }
@@ -207,13 +208,13 @@ export function Organization() {
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="shift-start" className={labelClass}>From</label>
-          <input id="shift-start" type="time" value={shiftForm.startTime}
-            onChange={(e) => setShiftForm({ ...shiftForm, startTime: e.target.value })} className={inputClass} />
+          <TimePicker id="shift-start" aria-label="Shift starts" value={shiftForm.startTime}
+            onChange={(v) => setShiftForm({ ...shiftForm, startTime: v })} className={`w-full ${inputClass}`} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="shift-end" className={labelClass}>To</label>
-          <input id="shift-end" type="time" value={shiftForm.endTime}
-            onChange={(e) => setShiftForm({ ...shiftForm, endTime: e.target.value })} className={inputClass} />
+          <TimePicker id="shift-end" aria-label="Shift ends" value={shiftForm.endTime}
+            onChange={(v) => setShiftForm({ ...shiftForm, endTime: v })} className={`w-full ${inputClass}`} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="shift-break" className={labelClass}>Break (min)</label>

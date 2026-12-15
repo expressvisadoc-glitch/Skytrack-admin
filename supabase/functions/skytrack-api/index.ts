@@ -2239,10 +2239,10 @@ async function handleAdminPayrollMonth(employee: any, body: any): Promise<Respon
     const rows = [
       ...(slips ?? []).map((row: any) => {
         const p = formatPayslip(row);
-        const { days: _days, ...summary } = p.salary;
+        // Keep the day list: the admin payroll table expands a row to show which days reduced pay and why
         return {
           employee: { ...p.employee, status: "active", joiningDate: null },
-          salary: summary,
+          salary: p.salary,
           payslip: { payslipNumber: p.payslipNumber, version: p.version, generatedAt: p.generatedAt }
         };
       }),
@@ -2286,7 +2286,7 @@ async function handleAdminPayrollMonth(employee: any, body: any): Promise<Respon
       console.error("compute_payroll failed for", e.employee_id, error);
       flags.push("calculation_failed");
     }
-    const { days: _days, ...summary } = result ?? ({} as any);
+    const summary = result ?? ({} as any);
     return {
       employee: {
         id: e.id,
