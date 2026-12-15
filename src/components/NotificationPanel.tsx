@@ -325,8 +325,8 @@ export function NotificationPanel({
       />
 
       {/* Flyout Panel anchored top-right */}
-      <div className="fixed top-20 right-8 w-full max-w-[540px] z-50 transition-all duration-300 transform origin-top-right">
-        <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 flex flex-col max-h-[calc(100vh-6rem)] overflow-hidden">
+      <div className="fixed top-[4.5rem] sm:top-20 inset-x-2 sm:inset-x-auto sm:right-8 sm:w-full sm:max-w-[540px] z-50 transition-all duration-300 transform origin-top-right">
+        <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 flex flex-col max-h-[calc(100dvh-5.25rem)] sm:max-h-[calc(100dvh-6rem)] overflow-hidden">
 
           {/* Panel Header */}
           <div className="p-5 pb-3 bg-white/50 border-b border-slate-100">

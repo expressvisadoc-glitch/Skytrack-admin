@@ -178,7 +178,7 @@ export function Payroll() {
   const needsAttention = rows.filter((r) => r.salary.status !== 'ok' || (r.salary.flags ?? []).length > 0).length
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-screen">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-screen">
       {/* Lock confirmation */}
       {confirmLock && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
@@ -309,7 +309,7 @@ export function Payroll() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="kpi-rail grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             ['Employees', String(rows.length)],
             ['Payable gross', amount(totals.gross)],

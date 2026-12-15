@@ -59,7 +59,7 @@ export function Dashboard() {
   // Loading State with Skeleton Structure matching the exact layout
   if (isLoading && !data) {
     return (
-      <main className="relative w-full pt-28 px-4 sm:px-8 pb-14">
+      <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14">
         <div className="flex flex-col w-full gap-7 max-w-[1600px] mx-auto animate-pulse">
           {/* Header Skeleton */}
           <div className="h-28 rounded-3xl bg-white/80 border border-slate-200/70 p-6 flex items-center justify-between">
@@ -67,15 +67,15 @@ export function Dashboard() {
               <div className="h-4 w-40 bg-slate-200 rounded-md"></div>
               <div className="h-7 w-64 bg-slate-300 rounded-lg"></div>
             </div>
-            <div className="h-12 w-72 bg-slate-200 rounded-full"></div>
+            <div className="hidden sm:block h-12 w-72 bg-slate-200 rounded-full"></div>
           </div>
 
           {/* Metric Cards Skeleton */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="kpi-rail grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="h-36 rounded-3xl bg-white/80 border border-slate-200/70 p-5 flex flex-col justify-between"
+                className="h-28 sm:h-36 rounded-3xl bg-white/80 border border-slate-200/70 p-5 flex flex-col justify-between"
               >
                 <div className="flex justify-between">
                   <div className="h-4 w-24 bg-slate-200 rounded"></div>
@@ -105,7 +105,7 @@ export function Dashboard() {
   // Error State
   if (error && !data) {
     return (
-      <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-[70vh] flex items-center justify-center">
+      <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-[70vh] flex items-center justify-center">
         <div className="glass-card rounded-3xl p-8 max-w-md w-full text-center flex flex-col items-center gap-4 border border-red-200">
           <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
             <span className="material-symbols-outlined text-[32px]">warning</span>
@@ -150,10 +150,10 @@ export function Dashboard() {
     })
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-14">
-      <div className="flex flex-col w-full gap-7 max-w-[1600px] mx-auto">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14">
+      <div className="flex flex-col w-full gap-5 sm:gap-7 max-w-[1600px] mx-auto">
         {/* Top Operational Hero Card / Greeting Banner */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl glass-panel border border-slate-200/70 shadow-[0_10px_30px_rgba(0,0,0,0.02)]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 p-4 sm:p-6 rounded-3xl glass-panel border border-slate-200/70 shadow-[0_10px_30px_rgba(0,0,0,0.02)]">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
@@ -163,7 +163,7 @@ export function Dashboard() {
               <span className="text-slate-300">•</span>
               <span className="text-xs font-semibold text-slate-400">Live Sync</span>
             </div>
-            <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
               SkyTrack Admin
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 font-normal">
@@ -172,14 +172,14 @@ export function Dashboard() {
           </div>
 
           {/* Mobile-App Inspired Dark Pill Capsule */}
-          <div className="flex items-center gap-2 p-1.5 rounded-full bg-[#181d27] shadow-xl shadow-slate-900/15 border border-slate-700/60 self-start lg:self-center">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-md shadow-red-500/30">
+          <div className="flex items-center gap-2 p-1 sm:p-1.5 rounded-full bg-[#181d27] shadow-xl shadow-slate-900/15 border border-slate-700/60 self-start lg:self-center max-w-full">
+            <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-md shadow-red-500/30">
               <span className="material-symbols-outlined text-[17px]">waving_hand</span>
               <span className="text-xs font-bold tracking-wide">
                 Welcome, {adminName}
               </span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 text-slate-300 text-xs font-medium">
+            <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-slate-300 text-xs font-medium whitespace-nowrap">
               <span className="material-symbols-outlined text-[16px] text-slate-400">
                 calendar_today
               </span>
@@ -189,19 +189,19 @@ export function Dashboard() {
         </div>
 
         {/* Main Summary Cards: Exactly 5 Employee Status Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="kpi-rail grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {/* 1. Total Employees */}
           <div className="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
                 Total Employees
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:bg-red-50 group-hover:text-red-500 transition-colors">
+              <div className="kpi-icon shrink-0 w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:bg-red-50 group-hover:text-red-500 transition-colors">
                 <span className="material-symbols-outlined text-[20px]">badge</span>
               </div>
             </div>
             <div className="mt-4">
-              <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <span className="kpi-value text-3xl font-extrabold text-slate-900 tracking-tight">
                 {summary.totalEmployees}
               </span>
               <div className="flex items-center gap-1.5 mt-2">
@@ -217,23 +217,23 @@ export function Dashboard() {
                     Active
                   </span>
                 )}
-                <span className="text-xs text-slate-400">Registered employees</span>
+                <span className="kpi-hint text-xs text-slate-400">Registered employees</span>
               </div>
             </div>
           </div>
 
           {/* 2. Present Today */}
           <div className="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
                 Present Today
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="kpi-icon shrink-0 w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <span className="material-symbols-outlined text-[20px]">check_circle</span>
               </div>
             </div>
             <div className="mt-4">
-              <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <span className="kpi-value text-3xl font-extrabold text-slate-900 tracking-tight">
                 {summary.presentToday}
               </span>
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -246,55 +246,55 @@ export function Dashboard() {
                     {summary.onBreakToday} on break
                   </span>
                 )}
-                <span className="text-xs text-slate-400">Checked-in for work</span>
+                <span className="kpi-hint text-xs text-slate-400">Checked-in for work</span>
               </div>
             </div>
           </div>
 
           {/* 3. Absent Today */}
           <div className="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
                 Absent Today
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center">
+              <div className="kpi-icon shrink-0 w-10 h-10 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center">
                 <span className="material-symbols-outlined text-[20px]">person_off</span>
               </div>
             </div>
             <div className="mt-4">
-              <span className="text-3xl font-extrabold text-red-500 tracking-tight">
+              <span className="kpi-value text-3xl font-extrabold text-red-500 tracking-tight">
                 {summary.absentToday}
               </span>
               <div className="flex items-center gap-1.5 mt-2">
                 <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-600 font-bold text-xs">
                   {summary.absentPercentage}%
                 </span>
-                <span className="text-xs text-slate-400">No check-in record</span>
+                <span className="kpi-hint text-xs text-slate-400">No check-in record</span>
               </div>
             </div>
           </div>
 
           {/* 4. On Leave */}
           <div className="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
                 On Leave
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <div className="kpi-icon shrink-0 w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
                 <span className="material-symbols-outlined text-[20px]">
                   time_to_leave
                 </span>
               </div>
             </div>
             <div className="mt-4">
-              <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <span className="kpi-value text-3xl font-extrabold text-slate-900 tracking-tight">
                 {summary.onLeave}
               </span>
               <div className="flex items-center gap-1.5 mt-2">
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs">
                   Approved
                 </span>
-                <span className="text-xs text-slate-400">Approved active leave</span>
+                <span className="kpi-hint text-xs text-slate-400">Approved active leave</span>
               </div>
             </div>
           </div>
@@ -302,11 +302,11 @@ export function Dashboard() {
           {/* 5. Pending Leave Requests */}
           <div className="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden border-red-200/80 bg-gradient-to-b from-white to-red-50/40">
             <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-red-500/5 rounded-full pointer-events-none"></div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-red-600 uppercase tracking-wide">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-bold text-red-600 uppercase tracking-wide leading-tight">
                 Pending Leave
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex items-center justify-center shadow-md shadow-red-500/25">
+              <div className="kpi-icon shrink-0 w-10 h-10 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex items-center justify-center shadow-md shadow-red-500/25">
                 <span className="material-symbols-outlined text-[20px]">
                   pending_actions
                 </span>
@@ -314,10 +314,10 @@ export function Dashboard() {
             </div>
             <div className="mt-4">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-red-600 tracking-tight">
+                <span className="kpi-value text-3xl font-extrabold text-red-600 tracking-tight">
                   {summary.pendingLeaveRequests}
                 </span>
-                <span className="text-xs font-semibold text-slate-400">requests</span>
+                <span className="kpi-hint text-xs font-semibold text-slate-400">requests</span>
               </div>
               <div className="flex items-center gap-1.5 mt-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-600 font-bold text-[11px] uppercase tracking-wide">
@@ -349,7 +349,7 @@ export function Dashboard() {
               </div>
 
               {/* Filter Pills */}
-              <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-2xl flex-wrap">
+              <div className="chip-scroll flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-2xl flex-wrap self-start sm:self-auto">
                 {(['All', 'Present', 'On Break', 'Completed', 'Late', 'Absent', 'Leave'] as const).map((filter) => {
                   const isActive = statusFilter === filter
                   return (

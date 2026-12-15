@@ -77,7 +77,7 @@ export function AdminManagement() {
   // Only allow super admin to view this screen
   if (employee?.role !== 'super_admin') {
     return (
-      <main className="w-full pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
+      <main className="w-full pt-16 sm:pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
         <div className="flex flex-col items-center justify-center pt-20">
            <h1 className="text-2xl font-bold text-red-600">Access Denied</h1>
            <p className="text-slate-500 mt-2">Only Super Admins can access this section.</p>
@@ -87,7 +87,7 @@ export function AdminManagement() {
   }
 
   return (
-    <main className="w-full pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
+    <main className="w-full pt-16 sm:pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
       <div className="flex flex-col w-full max-w-7xl mx-auto gap-6">
         <div className="flex flex-col pt-4 gap-1.5">
           <div className="flex items-center gap-2">
@@ -95,7 +95,7 @@ export function AdminManagement() {
               SUPER ADMIN
             </span>
           </div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Admin Management</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Admin Management</h1>
           <p className="text-sm text-slate-500 max-w-2xl">
             Assign or revoke administrator privileges for employees.
           </p>
@@ -202,7 +202,7 @@ export function AdminManagement() {
       </div>
 
       {successToast && (
-        <div className="fixed top-24 right-8 z-50 flex items-center gap-3.5 px-5 py-4 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700/80 animate-in fade-in slide-in-from-top-3 max-w-md">
+        <div className="fixed top-20 sm:top-24 left-4 right-4 sm:left-auto sm:right-8 z-50 flex items-center gap-3.5 px-5 py-4 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700/80 animate-in fade-in slide-in-from-top-3 max-w-md">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
             <span className="material-symbols-outlined text-2xl">check_circle</span>
           </div>

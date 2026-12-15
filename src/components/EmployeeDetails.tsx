@@ -487,7 +487,7 @@ export function EmployeeDetails({
   })
 
   return (
-    <main className="w-full px-4 sm:px-8 pt-24 pb-16 min-h-[calc(100vh-4rem)]">
+    <main className="w-full px-4 sm:px-8 pt-20 sm:pt-24 pb-16 min-h-[calc(100vh-4rem)]">
       <div className="flex flex-col w-full max-w-7xl mx-auto gap-6">
         {/* Top Back Navigation & Live Record Synced Status */}
         <div className="flex items-center justify-between">

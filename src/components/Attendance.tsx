@@ -268,9 +268,9 @@ export function Attendance() {
   }
 
   return (
-    <main className="relative min-h-screen w-full px-4 sm:px-8 py-7 pt-24">
+    <main className="relative min-h-screen w-full px-4 sm:px-8 py-7 pt-20 sm:pt-24">
       {downloadToast && selectedRecord && (
-        <div className="fixed top-24 right-8 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-top-2">
+        <div className="fixed top-20 sm:top-24 left-4 right-4 sm:left-auto sm:right-8 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-top-2">
           <span className="material-symbols-outlined text-emerald-400 text-[20px]">
             download_done
           </span>
@@ -287,7 +287,7 @@ export function Attendance() {
         {/* Top Bar / Breadcrumb & Header Summary */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="px-2.5 py-0.5 rounded-full bg-red-100/70 text-red-700 text-[11px] font-bold uppercase tracking-wider">
                 WORKFORCE REGISTRY • LIVE AUDIT
               </span>
@@ -299,7 +299,7 @@ export function Attendance() {
                 Biometric Gateway Sync
               </span>
             </div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
               Attendance
             </h1>
             <p className="text-sm text-slate-500">
@@ -308,7 +308,7 @@ export function Attendance() {
           </div>
 
           {/* Top Counters */}
-          <div className="flex items-center gap-3 self-start lg:self-center flex-wrap">
+          <div className="chip-scroll flex items-center gap-3 self-start lg:self-center flex-wrap">
             <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -485,7 +485,7 @@ export function Attendance() {
           </div>
 
           {/* Status Filter Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="chip-scroll flex items-center gap-2 overflow-x-auto pb-0.5">
             {/* All */}
             <button
               onClick={() => setCurrentFilter('All')}
@@ -830,7 +830,7 @@ export function Attendance() {
           </div>
 
           {/* Right Focused Employee Audit Card (col-span-4) */}
-          <div className="xl:col-span-4 flex flex-col gap-4 sticky top-24">
+          <div className="xl:col-span-4 flex flex-col gap-4 xl:sticky xl:top-24">
             {selectedRecord ? (
               <div className="glass-panel border border-slate-200/70 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
                 {/* Header */}

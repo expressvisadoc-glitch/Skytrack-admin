@@ -283,7 +283,7 @@ export function Organization() {
   )
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-screen">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-screen">
       <div className="max-w-5xl mx-auto flex flex-col gap-6">
         {/* Page Breadcrumb & Title */}
         <div className="flex flex-col gap-2">

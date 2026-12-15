@@ -282,7 +282,7 @@ export function PayrollSettings() {
 
   if (loadError || !policy) {
     return (
-      <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-screen flex items-center justify-center">
+      <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-screen flex items-center justify-center">
         <div className="glass-panel rounded-2xl border border-slate-200/70 p-6 max-w-md text-center flex flex-col items-center gap-3">
           <span className="material-symbols-outlined text-[32px] text-red-500">error</span>
           <p className="text-sm text-slate-600">{loadError || 'Payroll settings are unavailable.'}</p>
@@ -309,7 +309,7 @@ export function PayrollSettings() {
     fieldErrors[key] ? <p className="text-[11.5px] text-red-600 font-medium">{fieldErrors[key]}</p> : null
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-screen">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-screen">
       {/* Save Confirmation Modal */}
       {pendingSave && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">

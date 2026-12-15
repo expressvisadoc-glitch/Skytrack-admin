@@ -168,7 +168,7 @@ export function EmployeeAttendanceHistory({
   }
 
   return (
-    <main className="relative min-h-screen w-full px-4 sm:px-8 py-7 pt-24 print:pt-4 print:px-2 print:bg-white">
+    <main className="relative min-h-screen w-full px-4 sm:px-8 py-7 pt-20 sm:pt-24 print:pt-4 print:px-2 print:bg-white">
       <div className="flex flex-col w-full gap-6 max-w-[1600px] mx-auto">
         {/* Top Header Bar & Breadcrumb */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 print:hidden">
@@ -368,7 +368,7 @@ export function EmployeeAttendanceHistory({
         </div>
 
         {/* 6 Metric KPI Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        <div className="kpi-rail grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
           {/* 1. Total Worked Hours */}
           <div className="glass-panel border border-slate-200/70 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between">

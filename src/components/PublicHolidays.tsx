@@ -651,7 +651,7 @@ export function PublicHolidays() {
   }
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-16 min-h-screen">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-16 min-h-screen">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 animate-in fade-in slide-in-from-bottom-3 duration-300">
@@ -682,7 +682,7 @@ export function PublicHolidays() {
                 Skypass Visa Global Operations • Workforce Compliance
               </span>
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Public Holidays Management
             </h1>
             <p className="text-sm font-medium text-slate-500 mt-0.5">

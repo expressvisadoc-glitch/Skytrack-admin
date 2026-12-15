@@ -214,7 +214,7 @@ export function Employees() {
 
 
   return (
-    <main className="w-full pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
+    <main className="w-full pt-16 sm:pt-20 px-4 sm:px-8 pb-14 min-h-[calc(100vh-4rem)]">
       <div className="flex flex-col w-full max-w-7xl mx-auto gap-6">
         {/* Top Header / Title Row */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-4">
@@ -227,7 +227,7 @@ export function Employees() {
               <span className="text-slate-300 text-xs">•</span>
               <span className="text-xs font-semibold text-slate-500">Live Audit</span>
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Employees</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Employees</h1>
             <p className="text-sm text-slate-500 max-w-2xl">
               View and manage employees using their existing SkyTrack records.
             </p>
@@ -600,7 +600,7 @@ export function Employees() {
 
       {/* Floating Success Toast */}
       {successToast && (
-        <div className="fixed top-24 right-8 z-50 flex items-center gap-3.5 px-5 py-4 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700/80 animate-in fade-in slide-in-from-top-3 max-w-md">
+        <div className="fixed top-20 sm:top-24 left-4 right-4 sm:left-auto sm:right-8 z-50 flex items-center gap-3.5 px-5 py-4 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700/80 animate-in fade-in slide-in-from-top-3 max-w-md">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
             <span className="material-symbols-outlined text-2xl">check_circle</span>
           </div>

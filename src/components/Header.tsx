@@ -24,24 +24,25 @@ export function Header({ onSelectTab, onToggleSidebar }: { onSelectTab?: (tab: s
   })
 
   return (
-    <header className="fixed top-0 lg:left-[var(--sidebar-w)] left-0 right-0 h-20 bg-white/75 backdrop-blur-xl border-b border-slate-200/70 z-40 flex items-center justify-between px-4 lg:px-8 transition-all">
+    <header className="fixed top-0 lg:left-[var(--sidebar-w)] left-0 right-0 h-16 sm:h-20 bg-white/75 backdrop-blur-xl border-b border-slate-200/70 z-40 flex items-center justify-between gap-3 px-3 sm:px-4 lg:px-8 transition-all">
       {/* Brand */}
-      <div className="flex items-center gap-4 lg:gap-6 w-full max-w-xl">
+      <div className="flex items-center gap-3 lg:gap-6 min-w-0 flex-1 max-w-xl">
         {onToggleSidebar && (
           <button 
             onClick={onToggleSidebar}
-            className="lg:hidden p-2 -ml-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Open menu"
+            className="lg:hidden w-11 h-11 -ml-1 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[24px]">menu</span>
           </button>
         )}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="font-bold text-base text-slate-900 tracking-tight hidden sm:block lg:block">SkyTrack Admin</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="font-bold text-base text-slate-900 tracking-tight truncate">SkyTrack Admin</span>
         </div>
       </div>
 
       {/* Right Header Utilities */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {/* Operational Date Pill */}
         <div className="hidden xl:flex items-center gap-2 text-slate-600 px-3.5 py-1.5 bg-white/80 rounded-full border border-slate-200/70 shadow-xs">
           <span className="material-symbols-outlined text-[17px] text-red-500">calendar_today</span>
@@ -50,21 +51,21 @@ export function Header({ onSelectTab, onToggleSidebar }: { onSelectTab?: (tab: s
 
         {/* Connection status (real browser network state) */}
         <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${
+          className={`flex items-center gap-1.5 w-9 h-9 justify-center sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-full text-xs font-bold border ${
             isOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' : 'bg-red-50 text-red-700 border-red-200/60'
           }`}
           role="status"
           title={isOnline ? 'Connected to the internet' : 'No internet connection: changes cannot be saved'}
         >
           <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-red-500'}`}></span>
-          <span>{isOnline ? 'Online' : 'Offline'}</span>
+          <span className="sr-only sm:not-sr-only">{isOnline ? 'Online' : 'Offline'}</span>
         </div>
 
         <ThemeToggle />
 
         {/* Notification Bell */}
         <button
-          className={`relative p-2.5 text-slate-500 hover:text-slate-800 rounded-2xl border transition-all cursor-pointer ${isNotificationOpen ? 'bg-slate-50 border-slate-300 shadow-inner' : 'bg-white border-slate-200/70 shadow-xs hover:shadow-sm'}`}
+          className={`relative p-2 sm:p-2.5 text-slate-500 hover:text-slate-800 rounded-2xl border transition-all cursor-pointer ${isNotificationOpen ? 'bg-slate-50 border-slate-300 shadow-inner' : 'bg-white border-slate-200/70 shadow-xs hover:shadow-sm'}`}
           type="button"
           onClick={() => setIsNotificationOpen(!isNotificationOpen)}
           aria-label="View notifications and admin attention items"

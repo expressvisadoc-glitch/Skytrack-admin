@@ -152,7 +152,7 @@ export function LeaveManagement() {
   }
 
   return (
-    <main className="relative w-full pt-28 px-4 sm:px-8 pb-14 min-h-screen">
+    <main className="relative w-full pt-20 sm:pt-28 px-4 sm:px-8 pb-14 min-h-screen">
       <div className="flex flex-col w-full gap-7 max-w-[1600px] mx-auto">
         {/* Top Operational Hero Card / Greeting Banner */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-6 rounded-3xl glass-panel border border-slate-200/70 shadow-[0_10px_30px_rgba(0,0,0,0.02)]">
@@ -163,7 +163,7 @@ export function LeaveManagement() {
               <span className="text-slate-300">•</span>
               <span className="text-xs font-semibold text-slate-400">Leave Requests & Approvals</span>
             </div>
-            <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Leave Management</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Leave Management</h1>
             <p className="text-xs sm:text-sm text-slate-500 font-normal">
               Review and manage employee leave submissions from the mobile application.
             </p>

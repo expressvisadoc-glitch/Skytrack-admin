@@ -44,9 +44,9 @@ export function SidebarFrame({ items, activeTab, onSelectTab, isOpen, onClose, s
         />
       )}
       <aside
-        className={`fixed left-0 top-0 h-full w-72 lg:w-[var(--sidebar-w)] bg-white/80 backdrop-blur-2xl border-r border-slate-200/70 z-50 flex flex-col justify-between shadow-[2px_0_24px_rgba(15,23,42,0.03)] transition-[width,transform] duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`fixed left-0 top-0 h-full h-[100dvh] w-[min(18rem,85vw)] lg:w-[var(--sidebar-w)] bg-white/80 backdrop-blur-2xl border-r border-slate-200/70 z-50 flex flex-col justify-between shadow-[2px_0_24px_rgba(15,23,42,0.03)] transition-[width,transform] duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div className="flex flex-col min-h-0">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Top Brand Header */}
           <div className={`relative h-20 flex items-center border-b border-slate-100/80 shrink-0 ${compact ? 'justify-center px-0' : 'justify-between px-6'}`}>
             <div className="flex items-center gap-3.5 min-w-0">
@@ -100,7 +100,7 @@ export function SidebarFrame({ items, activeTab, onSelectTab, isOpen, onClose, s
               <span className="px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{sectionLabel}</span>
             </div>
           )}
-          <nav className={`flex flex-col gap-1.5 ${compact ? 'px-3 items-center' : 'px-4'}`} aria-label={sectionLabel}>
+          <nav className={`flex flex-col gap-1.5 flex-1 min-h-0 pb-2 ${compact ? 'px-3 items-center' : 'px-4 overflow-y-auto overscroll-contain [scrollbar-width:none]'}`} aria-label={sectionLabel}>
             {items.map((item) => {
               const isActive = activeTab === item.id
               return (
@@ -149,7 +149,7 @@ export function SidebarFrame({ items, activeTab, onSelectTab, isOpen, onClose, s
           </nav>
         </div>
 
-        <div className={`flex flex-col gap-3 ${compact ? 'p-3 items-center' : 'p-4'}`}>
+        <div className={`shrink-0 flex flex-col gap-3 border-t border-slate-100/80 ${compact ? 'p-3 items-center' : 'p-4'}`}>
           {footer?.(compact)}
           {/* Connection status */}
           {compact ? (

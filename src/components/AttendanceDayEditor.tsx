@@ -155,7 +155,7 @@ export function AttendanceDayEditor({
         </div>
         <div className="flex items-center gap-2">
           <input type="time" value={value} onChange={(e) => setValue(e.target.value)} aria-label={isIn ? 'Check in time' : 'Check out time'}
-            className={`flex-1 ${inputCls}`} />
+            className={`flex-1 min-w-0 ${inputCls}`} />
           <button type="button" disabled={busy || !value} onClick={() => saveTime(which)}
             className={`px-3.5 py-1.5 rounded-lg ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'} active:scale-95 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 shrink-0 cursor-pointer`}>
             {busy ? <Spinner /> : <span className="material-symbols-outlined text-[15px]">{isIn ? 'login' : 'logout'}</span>}
@@ -221,8 +221,8 @@ export function AttendanceDayEditor({
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-[11px] font-bold text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+            <label className="text-[11px] font-bold text-slate-700 min-w-0">
               {mode === 'set' ? 'Actual total break for the day' : mode === 'add' ? 'Minutes to add' : 'Minutes to remove'}
             </label>
             <div className="flex items-center gap-1">
@@ -234,8 +234,8 @@ export function AttendanceDayEditor({
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="grow-[999] flex items-center gap-1.5">
               <input type="number" min={0} max={12} inputMode="numeric" aria-label="Break hours" value={hours}
                 onChange={(e) => setHours(e.target.value)} className={`w-16 ${inputCls}`} />
               <span className="text-[11px] font-semibold text-slate-500">h</span>
@@ -244,7 +244,7 @@ export function AttendanceDayEditor({
               <span className="text-[11px] font-semibold text-slate-500">min</span>
             </div>
             <button type="button" data-break-save disabled={savingBreak || !breakValid} onClick={saveBreak}
-              className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 active:scale-95 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 shrink-0 cursor-pointer">
+              className="grow px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 active:scale-95 disabled:opacity-40 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
               {savingBreak ? <Spinner /> : <span className="material-symbols-outlined text-[15px]">save</span>}
               <span>{isOnBreak ? 'End Break & Save' : mode === 'set' ? 'Set Break' : mode === 'add' ? 'Add' : 'Subtract'}</span>
             </button>

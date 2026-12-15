@@ -100,9 +100,9 @@ export function SkeletonPage({ cards = 3, className = 'pt-28 px-4 sm:px-8 pb-14'
           <div className="h-8 w-72 max-w-full bg-slate-300 rounded-lg" />
           <div className="h-3.5 w-96 max-w-full bg-slate-200 rounded" />
         </div>
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${cards >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+        <div className={`kpi-rail grid grid-cols-1 md:grid-cols-3 ${cards >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
           {Array.from({ length: cards }, (_, i) => (
-            <div key={i} className="h-32 rounded-3xl bg-white/80 border border-slate-200/70 p-5 flex flex-col justify-between">
+            <div key={i} className="h-28 sm:h-32 rounded-3xl bg-white/80 border border-slate-200/70 p-5 flex flex-col justify-between">
               <div className="flex justify-between">
                 <div className="h-4 w-24 bg-slate-200 rounded" />
                 <div className="h-9 w-9 bg-slate-200 rounded-2xl" />
